@@ -8,6 +8,32 @@
 </head>
 <body class="bg-[#F8F9FA] text-[#1A1A1A] min-h-screen flex flex-col font-sans antialiased selection:bg-amber-100">
 
+  <!-- サイトを開いた時に上部に表示される大きなポップアップ -->
+  <div id="welcomePopup" class="fixed top-16 left-1/2 -translate-x-1/2 w-[92%] max-w-xl bg-white border-2 border-amber-400 rounded-2xl shadow-2xl px-6 py-5 z-50 flex items-center justify-between gap-4 transition-all duration-300">
+    <div class="flex items-center gap-3.5 min-w-0">
+      <div class="w-11 h-11 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center shrink-0">
+        <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+          <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+        </svg>
+      </div>
+      <p class="text-lg sm:text-xl font-extrabold text-zinc-900 leading-snug">
+        注文はこちらからお願いします
+      </p>
+    </div>
+    <button
+      type="button"
+      onclick="closeWelcomePopup()"
+      aria-label="ポップアップを閉じる"
+      class="w-10 h-10 rounded-xl bg-zinc-100 hover:bg-zinc-200 text-zinc-600 hover:text-zinc-900 flex items-center justify-center shrink-0 transition cursor-pointer"
+    >
+      <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <line x1="18" y1="6" x2="6" y2="18" />
+        <line x1="6" y1="6" x2="18" y2="18" />
+      </svg>
+    </button>
+  </div>
+
   <!-- トップヘッダー（ダークバー） -->
   <header class="bg-[#18181B] text-white sticky top-0 z-30 border-b border-zinc-800">
     <div class="max-w-[1440px] mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
@@ -209,6 +235,13 @@
 
     const syncStatusEl = document.getElementById('syncStatus');
 
+    window.closeWelcomePopup = () => {
+      const popup = document.getElementById('welcomePopup');
+      if (popup) {
+        popup.classList.add('opacity-0', '-translate-y-3', 'pointer-events-none');
+      }
+    };
+
     function loadLocalOrders() {
       try {
         const raw = localStorage.getItem('yurigaoka_local_orders');
@@ -226,7 +259,6 @@
       localStorage.setItem('yurigaoka_local_seq', String(localOrderSeq));
     }
 
-    // 初期状態としてローカル保存があれば反映
     loadLocalOrders();
 
     let db = null;
@@ -391,7 +423,7 @@
           cart = {};
           renderMenu();
           renderCart();
-          showToast(`注文 #${orderNumber} を送信しました`);
+          showToast('注文を送信しました');
           return;
         }
         throw new Error('offline fallback');
@@ -412,7 +444,7 @@
         if (soundEnabled && currentView !== 'customer') {
           playChime();
         }
-        showToast(`注文 #${localOrderSeq} を送信しました`);
+        showToast('注文を送信しました');
       }
     };
 
@@ -587,7 +619,6 @@
       });
     }, 1000);
 
-    // 初期描画（画像と同じ「客側」選択・2列カード＋右カートレイアウト）
     setView('customer');
     renderMenu();
     renderCart();
