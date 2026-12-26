@@ -138,7 +138,7 @@
       <div id="menuGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
     </section>
 
-    <!-- 右：ご注文カートサイドバー（少し大きめ） -->
+    <!-- 右：ご注文カートサイドバー -->
     <aside id="cartPanel" class="lg:col-span-4 bg-white rounded-xl border border-zinc-200/90 shadow-[0_1px_3px_rgba(0,0,0,0.04)] overflow-hidden lg:sticky lg:top-20">
       <!-- カートヘッダー -->
       <div class="px-5 py-4 border-b border-zinc-100 flex items-center justify-between">
@@ -155,7 +155,7 @@
       </div>
 
       <!-- カート中身 -->
-      <div id="cartList" class="min-h-[400px] max-h-[480px] overflow-y-auto px-5 py-4 flex flex-col justify-center">
+      <div id="cartList" class="min-h-[400px] max-h-[500px] overflow-y-auto px-5 py-4 flex flex-col justify-center">
         <div class="flex flex-col items-center justify-center text-center py-14 text-zinc-400">
           <svg class="w-11 h-11 mb-2.5 text-zinc-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
             <circle cx="9" cy="21" r="1" />
@@ -476,6 +476,7 @@
       setTimeout(() => toast.classList.add('opacity-0'), 2400);
     }
 
+    // 商品ブロック（文字を少し大きく調整）
     function renderMenu() {
       const grid = document.getElementById('menuGrid');
       const items = currentCategory === 'all'
@@ -485,11 +486,11 @@
       grid.innerHTML = items.map(item => {
         const qty = cart[item.id] || 0;
         return `
-          <div class="bg-white rounded-xl border border-zinc-200/90 p-5 shadow-[0_1px_2px_rgba(0,0,0,0.03)] flex flex-col justify-between gap-6">
+          <div class="bg-white rounded-xl border border-zinc-200/90 p-5 sm:p-6 shadow-[0_1px_2px_rgba(0,0,0,0.03)] flex flex-col justify-between gap-6">
             <div>
-              <h3 class="text-base font-bold text-zinc-900 leading-snug">${item.name}</h3>
+              <h3 class="text-lg sm:text-xl font-extrabold text-zinc-900 leading-snug">${item.name}</h3>
               ${item.priceLabel ? `
-                <span class="inline-block mt-2 px-2.5 py-1 rounded-md bg-[#F4F4F5] text-[#52525B] text-[11px] font-medium">
+                <span class="inline-block mt-2.5 px-3 py-1 rounded-md bg-[#F4F4F5] text-[#52525B] text-xs sm:text-sm font-medium">
                   ${item.priceLabel}
                 </span>
               ` : ''}
@@ -499,23 +500,23 @@
               <button
                 type="button"
                 onclick="updateCart('${item.id}', 1)"
-                class="w-full py-2.5 px-4 rounded-lg bg-[#F59E0B] hover:bg-[#D97706] active:scale-[0.99] text-white font-bold text-sm inline-flex items-center justify-center gap-1.5 transition cursor-pointer"
+                class="w-full py-3 px-4 rounded-lg bg-[#F59E0B] hover:bg-[#D97706] active:scale-[0.99] text-white font-bold text-sm sm:text-base inline-flex items-center justify-center gap-1.5 transition cursor-pointer"
               >
-                <span class="text-base leading-none font-bold">+</span>
+                <span class="text-lg leading-none font-bold">+</span>
                 <span>カートに追加</span>
               </button>
             ` : `
-              <div class="w-full py-1 px-2 rounded-lg bg-amber-50 border border-amber-200 flex items-center justify-between">
+              <div class="w-full py-1.5 px-2.5 rounded-lg bg-amber-50 border border-amber-200 flex items-center justify-between">
                 <button
                   type="button"
                   onclick="updateCart('${item.id}', -1)"
-                  class="w-8 h-8 rounded-md bg-white hover:bg-zinc-100 text-zinc-800 font-bold text-base border border-zinc-200 flex items-center justify-center transition cursor-pointer"
+                  class="w-9 h-9 rounded-md bg-white hover:bg-zinc-100 text-zinc-800 font-bold text-lg border border-zinc-200 flex items-center justify-center transition cursor-pointer"
                 >−</button>
-                <span class="font-extrabold text-sm text-zinc-900 tabular-nums">${qty} 点追加中</span>
+                <span class="font-extrabold text-sm sm:text-base text-zinc-900 tabular-nums">${qty} 点追加中</span>
                 <button
                   type="button"
                   onclick="updateCart('${item.id}', 1)"
-                  class="w-8 h-8 rounded-md bg-[#F59E0B] hover:bg-[#D97706] text-white font-bold text-base flex items-center justify-center transition cursor-pointer"
+                  class="w-9 h-9 rounded-md bg-[#F59E0B] hover:bg-[#D97706] text-white font-bold text-lg flex items-center justify-center transition cursor-pointer"
                 >+</button>
               </div>
             `}
@@ -524,6 +525,7 @@
       }).join('');
     }
 
+    // カート内の商品ブロック（1つ1つを大きめに調整）
     function renderCart() {
       const list = document.getElementById('cartList');
       const totalEl = document.getElementById('cartTotalCount');
@@ -549,19 +551,19 @@
       }
 
       list.innerHTML = `
-        <div class="space-y-2.5 self-start w-full">
+        <div class="space-y-3.5 self-start w-full">
           ${entries.map(([id, qty]) => {
             const item = MENU_ITEMS.find(m => m.id === id);
             return `
-              <div class="flex items-center justify-between gap-2 p-2.5 rounded-lg bg-zinc-50 border border-zinc-200/80">
+              <div class="flex items-center justify-between gap-3 p-4 rounded-xl bg-zinc-50 border border-zinc-200/90 shadow-[0_1px_2px_rgba(0,0,0,0.02)]">
                 <div class="min-w-0">
-                  <div class="text-xs font-bold text-zinc-900 truncate">${item.name}</div>
-                  ${item.priceLabel ? `<div class="text-[10px] text-zinc-500 mt-0.5">${item.priceLabel}</div>` : ''}
+                  <div class="text-base font-extrabold text-zinc-900 truncate">${item.name}</div>
+                  ${item.priceLabel ? `<div class="text-xs text-zinc-500 mt-1">${item.priceLabel}</div>` : ''}
                 </div>
-                <div class="flex items-center gap-1.5 shrink-0">
-                  <button type="button" onclick="updateCart('${id}', -1)" class="w-6 h-6 rounded bg-white border border-zinc-200 text-zinc-700 font-bold text-xs flex items-center justify-center hover:bg-zinc-100 cursor-pointer">−</button>
-                  <span class="w-5 text-center text-xs font-extrabold text-zinc-900 tabular-nums">${qty}</span>
-                  <button type="button" onclick="updateCart('${id}', 1)" class="w-6 h-6 rounded bg-[#F59E0B] text-white font-bold text-xs flex items-center justify-center hover:bg-[#D97706] cursor-pointer">+</button>
+                <div class="flex items-center gap-2 shrink-0">
+                  <button type="button" onclick="updateCart('${id}', -1)" class="w-9 h-9 rounded-lg bg-white border border-zinc-200 text-zinc-700 font-bold text-base flex items-center justify-center hover:bg-zinc-100 cursor-pointer">−</button>
+                  <span class="w-7 text-center text-base font-extrabold text-zinc-900 tabular-nums">${qty}</span>
+                  <button type="button" onclick="updateCart('${id}', 1)" class="w-9 h-9 rounded-lg bg-[#F59E0B] text-white font-bold text-base flex items-center justify-center hover:bg-[#D97706] cursor-pointer">+</button>
                 </div>
               </div>
             `;
