@@ -105,7 +105,7 @@
 
   <!-- サブヘッダーバー（客側表示時に表示） -->
   <div id="subBar" class="bg-white border-b border-zinc-200">
-    <div class="max-w-[1440px] mx-auto px-4 sm:px-6 h-12 flex items-center justify-between gap-3">
+    <div class="max-w-[1440px] mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
       <div class="flex items-center gap-2.5 min-w-0">
         <span class="inline-flex items-center px-2.5 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200/80 text-xs font-bold shrink-0">
           客側タブレット
@@ -115,15 +115,15 @@
         </p>
       </div>
 
-      <!-- カテゴリフィルター -->
-      <div class="flex items-center gap-1 shrink-0">
-        <button type="button" onclick="setCategory('all')" id="cat-all" class="px-3 py-1 rounded-md text-xs font-semibold bg-zinc-900 text-white transition">
+      <!-- カテゴリフィルター（大きめに調整） -->
+      <div class="flex items-center gap-2 shrink-0">
+        <button type="button" onclick="setCategory('all')" id="cat-all" class="px-5 py-2 rounded-lg text-sm sm:text-base font-bold bg-zinc-900 text-white transition cursor-pointer">
           すべて
         </button>
-        <button type="button" onclick="setCategory('food')" id="cat-food" class="px-3 py-1 rounded-md text-xs font-medium text-zinc-600 hover:bg-zinc-100 transition">
+        <button type="button" onclick="setCategory('food')" id="cat-food" class="px-5 py-2 rounded-lg text-sm sm:text-base font-semibold text-zinc-700 hover:bg-zinc-100 transition cursor-pointer">
           フード
         </button>
-        <button type="button" onclick="setCategory('drink')" id="cat-drink" class="px-3 py-1 rounded-md text-xs font-medium text-zinc-600 hover:bg-zinc-100 transition">
+        <button type="button" onclick="setCategory('drink')" id="cat-drink" class="px-5 py-2 rounded-lg text-sm sm:text-base font-semibold text-zinc-700 hover:bg-zinc-100 transition cursor-pointer">
           ドリンク
         </button>
       </div>
@@ -149,8 +149,8 @@
           </svg>
           <h2 class="font-bold text-base text-zinc-800">ご注文カート</h2>
         </div>
-        <button type="button" onclick="clearCart()" id="clearCartBtn" class="text-xs text-zinc-400 hover:text-zinc-700 font-medium transition">
-          空にする
+        <button type="button" onclick="clearCart()" id="clearCartBtn" class="text-sm font-bold text-red-600 hover:text-red-700 hover:bg-red-50 px-2.5 py-1 rounded-md transition cursor-pointer">
+          削除
         </button>
       </div>
 
@@ -383,9 +383,9 @@
       ['all', 'food', 'drink'].forEach(c => {
         const btn = document.getElementById(`cat-${c}`);
         if (c === cat) {
-          btn.className = 'px-3 py-1 rounded-md text-xs font-semibold bg-zinc-900 text-white transition';
+          btn.className = 'px-5 py-2 rounded-lg text-sm sm:text-base font-bold bg-zinc-900 text-white transition cursor-pointer';
         } else {
-          btn.className = 'px-3 py-1 rounded-md text-xs font-medium text-zinc-600 hover:bg-zinc-100 transition';
+          btn.className = 'px-5 py-2 rounded-lg text-sm sm:text-base font-semibold text-zinc-700 hover:bg-zinc-100 transition cursor-pointer';
         }
       });
       renderMenu();
