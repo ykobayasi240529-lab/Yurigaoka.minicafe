@@ -11,7 +11,7 @@
   <!-- トップヘッダー（ダークバー） -->
   <header class="bg-[#18181B] text-white sticky top-0 z-30 border-b border-zinc-800">
     <div class="max-w-[1440px] mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
-      <!-- 左側：ブランド・タイトル・バッジ -->
+      <!-- 左側：ブランド・タイトル -->
       <div class="flex items-center gap-3 min-w-0">
         <div class="w-7 h-7 rounded-md bg-amber-500 text-zinc-950 flex items-center justify-center shrink-0">
           <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
@@ -25,9 +25,6 @@
         <h1 class="font-bold text-sm sm:text-base tracking-tight truncate">
           ゆりが丘祭り <span class="ml-1.5 font-semibold text-zinc-100">ミニカフェオーダーシステム</span>
         </h1>
-        <span id="syncStatus" class="hidden sm:inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-zinc-800 text-zinc-300 border border-zinc-700 shrink-0">
-          別タブ同期対応
-        </span>
       </div>
 
       <!-- 右側：残り注文・表示切替・音ON/OFF -->
@@ -103,6 +100,45 @@
     </div>
   </div>
 
+  <!-- 厨房側パスワード認証モーダル -->
+  <div id="kitchenAuthModal" class="fixed inset-0 bg-black/60 backdrop-blur-[1px] flex items-center justify-center p-4 z-50 hidden">
+    <div class="bg-white rounded-2xl border border-zinc-200 shadow-2xl w-full max-w-sm p-6">
+      <h2 class="text-lg font-extrabold text-zinc-900">厨房側パスワード</h2>
+      <p class="text-xs sm:text-sm text-zinc-500 mt-1">
+        厨房画面を開くにはパスワードを入力してください。
+      </p>
+
+      <form id="kitchenAuthForm" class="mt-4 space-y-3">
+        <input
+          type="password"
+          id="kitchenPasswordInput"
+          inputmode="numeric"
+          autocomplete="off"
+          placeholder="パスワードを入力"
+          class="w-full px-3.5 py-2.5 rounded-lg border border-zinc-300 focus:outline-none focus:ring-2 focus:ring-amber-400 focus:border-amber-400 text-base font-bold tracking-widest"
+        />
+        <p id="kitchenAuthError" class="text-xs font-bold text-red-600 hidden">
+          パスワードが違います。
+        </p>
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button
+            type="button"
+            onclick="closeKitchenAuthModal()"
+            class="px-4 py-2 rounded-lg bg-zinc-100 hover:bg-zinc-200 text-zinc-700 font-bold text-sm transition cursor-pointer"
+          >
+            キャンセル
+          </button>
+          <button
+            type="submit"
+            class="px-4 py-2 rounded-lg bg-[#F59E0B] hover:bg-[#D97706] text-white font-bold text-sm transition cursor-pointer"
+          >
+            確定
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- サブヘッダーバー（客側表示時に表示） -->
   <div id="subBar" class="bg-white border-b border-zinc-200">
     <div class="max-w-[1440px] mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
@@ -115,7 +151,7 @@
         </p>
       </div>
 
-      <!-- カテゴリフィルター（大きめに調整） -->
+      <!-- カテゴリフィルター -->
       <div class="flex items-center gap-2 shrink-0">
         <button type="button" onclick="setCategory('all')" id="cat-all" class="px-5 py-2 rounded-lg text-sm sm:text-base font-bold bg-zinc-900 text-white transition cursor-pointer">
           すべて
@@ -225,6 +261,7 @@
       databaseURL: "https://yurigaoka-fastival-default-rtdb.firebaseio.com"
     };
 
+    const KITCHEN_PASSWORD = '0422';
     const PRICE_LABEL = 'チケット無しの場合 10円';
     const MENU_ITEMS = [
       { id: 'f1', category: 'food', name: 'フランクフルト', priceLabel: PRICE_LABEL },
@@ -235,6 +272,8 @@
     ];
 
     let currentView = 'customer';
+    let pendingViewMode = null;
+    let isKitchenUnlocked = false;
     let currentCategory = 'all';
     let cart = {};
     let soundEnabled = true;
@@ -244,12 +283,46 @@
     let isOnlineSync = false;
     let localOrderSeq = Number(localStorage.getItem('yurigaoka_local_seq') || '0');
 
-    const syncStatusEl = document.getElementById('syncStatus');
-
     window.closeWelcomePopup = () => {
       const popup = document.getElementById('welcomePopup');
       if (popup) popup.classList.add('hidden');
     };
+
+    function openKitchenAuthModal(targetMode) {
+      pendingViewMode = targetMode;
+      const modal = document.getElementById('kitchenAuthModal');
+      const input = document.getElementById('kitchenPasswordInput');
+      const err = document.getElementById('kitchenAuthError');
+      err.classList.add('hidden');
+      input.value = '';
+      modal.classList.remove('hidden');
+      setTimeout(() => input.focus(), 50);
+    }
+
+    window.closeKitchenAuthModal = () => {
+      pendingViewMode = null;
+      const modal = document.getElementById('kitchenAuthModal');
+      const input = document.getElementById('kitchenPasswordInput');
+      const err = document.getElementById('kitchenAuthError');
+      input.value = '';
+      err.classList.add('hidden');
+      modal.classList.add('hidden');
+    };
+
+    document.getElementById('kitchenAuthForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const input = document.getElementById('kitchenPasswordInput');
+      const err = document.getElementById('kitchenAuthError');
+      if (input.value.trim() === KITCHEN_PASSWORD) {
+        isKitchenUnlocked = true;
+        const target = pendingViewMode || 'kitchen';
+        closeKitchenAuthModal();
+        applyView(target);
+      } else {
+        err.classList.remove('hidden');
+        input.select();
+      }
+    });
 
     function loadLocalOrders() {
       try {
@@ -282,9 +355,6 @@
 
       onValue(ordersRef, (snapshot) => {
         isOnlineSync = true;
-        syncStatusEl.textContent = '別タブ同期対応';
-        syncStatusEl.className = 'hidden sm:inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-zinc-800 text-emerald-300 border border-zinc-700 shrink-0';
-
         const val = snapshot.val() || {};
         const entries = Object.entries(val).map(([key, data]) => ({ key, ...data }));
         entries.sort((a, b) => a.timestamp - b.timestamp);
@@ -302,7 +372,6 @@
         renderKitchen();
       }, () => {
         isOnlineSync = false;
-        syncStatusEl.textContent = '別タブ同期対応';
         loadLocalOrders();
       });
     } catch (e) {
@@ -326,7 +395,7 @@
       } catch (e) {}
     }
 
-    window.setView = (mode) => {
+    function applyView(mode) {
       currentView = mode;
       const cust = document.getElementById('customerPanel');
       const cartEl = document.getElementById('cartPanel');
@@ -368,6 +437,14 @@
         kitch.className = 'lg:col-span-3 bg-zinc-900 rounded-xl border border-zinc-800 overflow-hidden lg:sticky lg:top-20';
         main.className = 'flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start';
       }
+    }
+
+    window.setView = (mode) => {
+      if ((mode === 'kitchen' || mode === 'split') && !isKitchenUnlocked) {
+        openKitchenAuthModal(mode);
+        return;
+      }
+      applyView(mode);
     };
 
     window.toggleSound = () => {
@@ -476,7 +553,6 @@
       setTimeout(() => toast.classList.add('opacity-0'), 2400);
     }
 
-    // 商品ブロック（文字を大きめに設定）
     function renderMenu() {
       const grid = document.getElementById('menuGrid');
       const items = currentCategory === 'all'
@@ -526,7 +602,6 @@
       }).join('');
     }
 
-    // カート内の商品ブロック（1つ1つを大きくし、価格注記は表示しない）
     function renderCart() {
       const list = document.getElementById('cartList');
       const totalEl = document.getElementById('cartTotalCount');
@@ -630,7 +705,7 @@
       });
     }, 1000);
 
-    setView('customer');
+    applyView('customer');
     renderMenu();
     renderCart();
   </script>
