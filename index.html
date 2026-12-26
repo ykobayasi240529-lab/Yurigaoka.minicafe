@@ -8,32 +8,6 @@
 </head>
 <body class="bg-[#F8F9FA] text-[#1A1A1A] min-h-screen flex flex-col font-sans antialiased selection:bg-amber-100">
 
-  <!-- サイトを開いた時に上部に表示される大きなポップアップ -->
-  <div id="welcomePopup" class="fixed top-16 left-1/2 -translate-x-1/2 w-[92%] max-w-xl bg-white border-2 border-amber-400 rounded-2xl shadow-2xl px-6 py-5 z-50 flex items-center justify-between gap-4 transition-all duration-300">
-    <div class="flex items-center gap-3.5 min-w-0">
-      <div class="w-11 h-11 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center shrink-0">
-        <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
-          <path d="M13.73 21a2 2 0 0 1-3.46 0" />
-        </svg>
-      </div>
-      <p class="text-lg sm:text-xl font-extrabold text-zinc-900 leading-snug">
-        注文はこちらからお願いします
-      </p>
-    </div>
-    <button
-      type="button"
-      onclick="closeWelcomePopup()"
-      aria-label="ポップアップを閉じる"
-      class="w-10 h-10 rounded-xl bg-zinc-100 hover:bg-zinc-200 text-zinc-600 hover:text-zinc-900 flex items-center justify-center shrink-0 transition cursor-pointer"
-    >
-      <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-        <line x1="18" y1="6" x2="6" y2="18" />
-        <line x1="6" y1="6" x2="18" y2="18" />
-      </svg>
-    </button>
-  </div>
-
   <!-- トップヘッダー（ダークバー） -->
   <header class="bg-[#18181B] text-white sticky top-0 z-30 border-b border-zinc-800">
     <div class="max-w-[1440px] mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
@@ -92,6 +66,43 @@
     </div>
   </header>
 
+  <!-- サイトオープン時の大きな案内ポップアップ（上部に表示・バツボタンで消去可能） -->
+  <div id="welcomePopup" class="fixed top-16 left-1/2 -translate-x-1/2 w-[92%] max-w-2xl bg-white border-2 border-amber-400 rounded-2xl shadow-2xl p-5 sm:p-6 z-40">
+    <div class="flex items-start justify-between gap-4">
+      <div class="flex items-center gap-3.5">
+        <div class="w-11 h-11 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center shrink-0">
+          <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M17 8h1a4 4 0 1 1 0 8h-1" />
+            <path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z" />
+            <line x1="6" y1="2" x2="6" y2="4" />
+            <line x1="10" y1="2" x2="10" y2="4" />
+            <line x1="14" y1="2" x2="14" y2="4" />
+          </svg>
+        </div>
+        <div>
+          <span class="inline-block px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200 text-xs font-bold mb-1">
+            ゆりが丘祭り ミニカフェ
+          </span>
+          <p class="text-xl sm:text-2xl font-extrabold text-zinc-900 leading-snug">
+            注文はこちらからお願いします
+          </p>
+        </div>
+      </div>
+
+      <button
+        type="button"
+        onclick="closeWelcomePopup()"
+        aria-label="ポップアップを閉じる"
+        class="w-10 h-10 rounded-xl bg-zinc-100 hover:bg-zinc-200 text-zinc-600 hover:text-zinc-900 flex items-center justify-center shrink-0 transition cursor-pointer"
+      >
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="18" y1="6" x2="6" y2="18" />
+          <line x1="6" y1="6" x2="18" y2="18" />
+        </svg>
+      </button>
+    </div>
+  </div>
+
   <!-- サブヘッダーバー（客側表示時に表示） -->
   <div id="subBar" class="bg-white border-b border-zinc-200">
     <div class="max-w-[1440px] mx-auto px-4 sm:px-6 h-12 flex items-center justify-between gap-3">
@@ -123,20 +134,20 @@
   <main id="mainContainer" class="flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
 
     <!-- 左・中央：客側メニューエリア -->
-    <section id="customerPanel" class="lg:col-span-9">
+    <section id="customerPanel" class="lg:col-span-8">
       <div id="menuGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
     </section>
 
-    <!-- 右：ご注文カートサイドバー -->
-    <aside id="cartPanel" class="lg:col-span-3 bg-white rounded-xl border border-zinc-200/90 shadow-[0_1px_3px_rgba(0,0,0,0.04)] overflow-hidden lg:sticky lg:top-20">
+    <!-- 右：ご注文カートサイドバー（少し大きめ） -->
+    <aside id="cartPanel" class="lg:col-span-4 bg-white rounded-xl border border-zinc-200/90 shadow-[0_1px_3px_rgba(0,0,0,0.04)] overflow-hidden lg:sticky lg:top-20">
       <!-- カートヘッダー -->
-      <div class="px-4 py-3.5 border-b border-zinc-100 flex items-center justify-between">
+      <div class="px-5 py-4 border-b border-zinc-100 flex items-center justify-between">
         <div class="flex items-center gap-2">
           <svg class="w-4 h-4 text-zinc-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2" />
             <rect x="9" y="3" width="6" height="4" rx="1" />
           </svg>
-          <h2 class="font-bold text-sm text-zinc-800">ご注文カート</h2>
+          <h2 class="font-bold text-base text-zinc-800">ご注文カート</h2>
         </div>
         <button type="button" onclick="clearCart()" id="clearCartBtn" class="text-xs text-zinc-400 hover:text-zinc-700 font-medium transition">
           空にする
@@ -144,9 +155,9 @@
       </div>
 
       <!-- カート中身 -->
-      <div id="cartList" class="min-h-[340px] max-h-[420px] overflow-y-auto px-4 py-3 flex flex-col justify-center">
-        <div class="flex flex-col items-center justify-center text-center py-12 text-zinc-400">
-          <svg class="w-10 h-10 mb-2.5 text-zinc-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+      <div id="cartList" class="min-h-[400px] max-h-[480px] overflow-y-auto px-5 py-4 flex flex-col justify-center">
+        <div class="flex flex-col items-center justify-center text-center py-14 text-zinc-400">
+          <svg class="w-11 h-11 mb-2.5 text-zinc-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
             <circle cx="9" cy="21" r="1" />
             <circle cx="20" cy="21" r="1" />
             <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6" />
@@ -156,12 +167,12 @@
       </div>
 
       <!-- カートフッター（ご注文数・確定ボタン） -->
-      <div class="p-4 border-t border-zinc-100 bg-white space-y-3">
+      <div class="p-5 border-t border-zinc-100 bg-white space-y-3.5">
         <div class="flex items-baseline justify-between">
           <span class="text-xs font-medium text-zinc-500">ご注文数</span>
           <div class="text-right">
             <span class="text-xs font-bold text-zinc-800 mr-1">合計</span>
-            <span id="cartTotalCount" class="text-lg font-extrabold text-zinc-900 tabular-nums">0</span>
+            <span id="cartTotalCount" class="text-xl font-extrabold text-zinc-900 tabular-nums">0</span>
             <span class="text-xs font-bold text-zinc-800 ml-0.5">点</span>
           </div>
         </div>
@@ -171,7 +182,7 @@
           onclick="submitOrder()"
           id="submitBtn"
           disabled
-          class="w-full py-3 px-4 rounded-lg font-bold text-sm flex items-center justify-center gap-2 transition bg-[#E5E7EB] text-[#9CA3AF] cursor-not-allowed enabled:bg-[#F59E0B] enabled:hover:bg-[#D97706] enabled:text-white enabled:cursor-pointer enabled:shadow-sm"
+          class="w-full py-3.5 px-4 rounded-lg font-bold text-sm flex items-center justify-center gap-2 transition bg-[#E5E7EB] text-[#9CA3AF] cursor-not-allowed enabled:bg-[#F59E0B] enabled:hover:bg-[#D97706] enabled:text-white enabled:cursor-pointer enabled:shadow-sm"
         >
           <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
             <line x1="22" y1="2" x2="11" y2="13" />
@@ -237,9 +248,7 @@
 
     window.closeWelcomePopup = () => {
       const popup = document.getElementById('welcomePopup');
-      if (popup) {
-        popup.classList.add('opacity-0', '-translate-y-3', 'pointer-events-none');
-      }
+      if (popup) popup.classList.add('hidden');
     };
 
     function loadLocalOrders() {
@@ -339,8 +348,8 @@
         cust.classList.remove('hidden');
         cartEl.classList.remove('hidden');
         kitch.classList.add('hidden');
-        cust.className = 'lg:col-span-9';
-        cartEl.className = 'lg:col-span-3 bg-white rounded-xl border border-zinc-200/90 shadow-[0_1px_3px_rgba(0,0,0,0.04)] overflow-hidden lg:sticky lg:top-20';
+        cust.className = 'lg:col-span-8';
+        cartEl.className = 'lg:col-span-4 bg-white rounded-xl border border-zinc-200/90 shadow-[0_1px_3px_rgba(0,0,0,0.04)] overflow-hidden lg:sticky lg:top-20';
         main.className = 'flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start';
       } else if (mode === 'kitchen') {
         subBar.classList.add('hidden');
@@ -355,8 +364,8 @@
         cartEl.classList.remove('hidden');
         kitch.classList.remove('hidden');
         cust.className = 'lg:col-span-5';
-        cartEl.className = 'lg:col-span-3 bg-white rounded-xl border border-zinc-200/90 shadow-[0_1px_3px_rgba(0,0,0,0.04)] overflow-hidden lg:sticky lg:top-20';
-        kitch.className = 'lg:col-span-4 bg-zinc-900 rounded-xl border border-zinc-800 overflow-hidden lg:sticky lg:top-20';
+        cartEl.className = 'lg:col-span-4 bg-white rounded-xl border border-zinc-200/90 shadow-[0_1px_3px_rgba(0,0,0,0.04)] overflow-hidden lg:sticky lg:top-20';
+        kitch.className = 'lg:col-span-3 bg-zinc-900 rounded-xl border border-zinc-800 overflow-hidden lg:sticky lg:top-20';
         main.className = 'flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start';
       }
     };
@@ -527,8 +536,8 @@
 
       if (entries.length === 0) {
         list.innerHTML = `
-          <div class="flex flex-col items-center justify-center text-center py-12 text-zinc-400">
-            <svg class="w-10 h-10 mb-2.5 text-zinc-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+          <div class="flex flex-col items-center justify-center text-center py-14 text-zinc-400">
+            <svg class="w-11 h-11 mb-2.5 text-zinc-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
               <circle cx="9" cy="21" r="1" />
               <circle cx="20" cy="21" r="1" />
               <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6" />
