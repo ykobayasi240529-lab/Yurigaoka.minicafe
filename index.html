@@ -241,13 +241,31 @@
         </span>
       </div>
 
-      <!-- 商品ステータス管理パネル（販売中 / 販売準備中 / 売り切れ） -->
-      <div class="px-5 py-4 border-b border-zinc-800 bg-zinc-950/50">
-        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-          <h3 class="text-xs sm:text-sm font-bold text-zinc-200">商品の販売ステータス管理（タップで切替）</h3>
-          <span class="text-[11px] text-zinc-400">販売中 → 販売準備中 → 売り切れ の順に切り替わります</span>
+      <!-- 販売準備中・売り切れをそれぞれ分けた管理枠 -->
+      <div class="px-5 py-4 border-b border-zinc-800 bg-zinc-950/50 grid grid-cols-1 md:grid-cols-2 gap-4">
+        <!-- 販売準備中 枠 -->
+        <div class="bg-zinc-900/90 border border-amber-500/30 rounded-xl p-3.5">
+          <div class="flex items-center justify-between mb-2.5">
+            <span class="inline-flex items-center gap-1.5 text-xs sm:text-sm font-bold text-amber-300">
+              <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+              販売準備中
+            </span>
+            <span class="text-[11px] text-zinc-400">押して切替</span>
+          </div>
+          <div id="preparingControls" class="flex flex-wrap gap-2"></div>
         </div>
-        <div id="statusControls" class="flex flex-wrap gap-2"></div>
+
+        <!-- 売り切れ 枠 -->
+        <div class="bg-zinc-900/90 border border-red-500/30 rounded-xl p-3.5">
+          <div class="flex items-center justify-between mb-2.5">
+            <span class="inline-flex items-center gap-1.5 text-xs sm:text-sm font-bold text-red-300">
+              <span class="w-2 h-2 rounded-full bg-red-500"></span>
+              売り切れ
+            </span>
+            <span class="text-[11px] text-zinc-400">押して切替</span>
+          </div>
+          <div id="soldoutControls" class="flex flex-wrap gap-2"></div>
+        </div>
       </div>
 
       <div id="ordersList" class="p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -281,20 +299,13 @@
       { id: 'd4', category: 'drink', name: 'コーンスープ', priceLabel: PRICE_LABEL }
     ];
 
-    // ステータス値: 'available' (販売中) | 'preparing' (販売準備中) | 'soldout' (売り切れ)
-    const STATUS_ORDER = ['available', 'preparing', 'soldout'];
-    const STATUS_LABEL = {
-      available: '販売中',
-      preparing: '販売準備中',
-      soldout: '売り切れ'
-    };
-
     let currentView = 'customer';
     let pendingViewMode = null;
     let isKitchenUnlocked = false;
     let currentCategory = 'all';
     let cart = {};
-    let itemStatusMap = {};
+    let preparingMap = {};
+    let soldoutMap = {};
     let soundEnabled = true;
     let knownOrderKeys = new Set();
     let isFirstLoad = true;
@@ -302,14 +313,15 @@
     let isOnlineSync = false;
     let localOrderSeq = Number(localStorage.getItem('yurigaoka_local_seq') || '0');
 
-    function getItemStatus(id) {
-      const val = itemStatusMap[id];
-      if (val === 'preparing' || val === 'soldout') return val;
+    // 売り切れが優先、次いで販売準備中、どちらもOFFなら販売中
+    function getItemDisplayState(id) {
+      if (soldoutMap[id]) return 'soldout';
+      if (preparingMap[id]) return 'preparing';
       return 'available';
     }
 
     function isItemOrderable(id) {
-      return getItemStatus(id) === 'available';
+      return getItemDisplayState(id) === 'available';
     }
 
     window.closeWelcomePopup = () => {
@@ -370,17 +382,21 @@
       localStorage.setItem('yurigaoka_local_seq', String(localOrderSeq));
     }
 
-    function loadLocalStatus() {
+    function loadLocalFlags() {
       try {
-        const raw = localStorage.getItem('yurigaoka_local_status');
-        itemStatusMap = raw ? JSON.parse(raw) : {};
+        const pRaw = localStorage.getItem('yurigaoka_local_preparing');
+        const sRaw = localStorage.getItem('yurigaoka_local_soldout');
+        preparingMap = pRaw ? JSON.parse(pRaw) : {};
+        soldoutMap = sRaw ? JSON.parse(sRaw) : {};
       } catch (e) {
-        itemStatusMap = {};
+        preparingMap = {};
+        soldoutMap = {};
       }
     }
 
-    function saveLocalStatus() {
-      localStorage.setItem('yurigaoka_local_status', JSON.stringify(itemStatusMap));
+    function saveLocalFlags() {
+      localStorage.setItem('yurigaoka_local_preparing', JSON.stringify(preparingMap));
+      localStorage.setItem('yurigaoka_local_soldout', JSON.stringify(soldoutMap));
     }
 
     function removeUnavailableFromCart() {
@@ -397,19 +413,21 @@
     }
 
     loadLocalOrders();
-    loadLocalStatus();
+    loadLocalFlags();
 
     let db = null;
     let ordersRef = null;
     let counterRef = null;
-    let itemStatusRef = null;
+    let preparingRef = null;
+    let soldoutRef = null;
 
     try {
       const app = initializeApp(firebaseConfig);
       db = getDatabase(app);
       ordersRef = ref(db, 'orders');
       counterRef = ref(db, 'orderCounter');
-      itemStatusRef = ref(db, 'itemStatus');
+      preparingRef = ref(db, 'preparing');
+      soldoutRef = ref(db, 'soldOut');
 
       onValue(ordersRef, (snapshot) => {
         isOnlineSync = true;
@@ -433,70 +451,117 @@
         loadLocalOrders();
       });
 
-      onValue(itemStatusRef, (snapshot) => {
-        itemStatusMap = snapshot.val() || {};
-        saveLocalStatus();
+      onValue(preparingRef, (snapshot) => {
+        preparingMap = snapshot.val() || {};
+        saveLocalFlags();
         removeUnavailableFromCart();
         renderMenu();
         renderCart();
-        renderStatusControls();
+        renderStatusBoxes();
+      });
+
+      onValue(soldoutRef, (snapshot) => {
+        soldoutMap = snapshot.val() || {};
+        saveLocalFlags();
+        removeUnavailableFromCart();
+        renderMenu();
+        renderCart();
+        renderStatusBoxes();
       });
     } catch (e) {
       isOnlineSync = false;
     }
 
-    window.cycleItemStatus = async (id) => {
-      const curr = getItemStatus(id);
-      const nextIndex = (STATUS_ORDER.indexOf(curr) + 1) % STATUS_ORDER.length;
-      const nextState = STATUS_ORDER[nextIndex];
-
-      itemStatusMap[id] = nextState;
-      saveLocalStatus();
+    window.togglePreparing = async (id) => {
+      const nextState = !preparingMap[id];
+      preparingMap[id] = nextState;
+      saveLocalFlags();
       removeUnavailableFromCart();
       renderMenu();
       renderCart();
-      renderStatusControls();
+      renderStatusBoxes();
 
       const item = MENU_ITEMS.find(m => m.id === id);
       if (item) {
-        showToast(`${item.name}を「${STATUS_LABEL[nextState]}」にしました`);
+        showToast(nextState ? `${item.name}を「販売準備中」にしました` : `${item.name}の「販売準備中」を解除しました`);
       }
 
       if (isOnlineSync && db) {
         try {
-          await set(ref(db, `itemStatus/${id}`), nextState);
+          await set(ref(db, `preparing/${id}`), nextState);
         } catch (err) {
           console.error(err);
         }
       }
     };
 
-    function renderStatusControls() {
-      const container = document.getElementById('statusControls');
-      if (!container) return;
+    window.toggleSoldout = async (id) => {
+      const nextState = !soldoutMap[id];
+      soldoutMap[id] = nextState;
+      saveLocalFlags();
+      removeUnavailableFromCart();
+      renderMenu();
+      renderCart();
+      renderStatusBoxes();
 
-      container.innerHTML = MENU_ITEMS.map((item) => {
-        const status = getItemStatus(item.id);
-        let btnClass = 'bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border-zinc-700';
-        let badgeClass = 'bg-emerald-500/20 text-emerald-300';
+      const item = MENU_ITEMS.find(m => m.id === id);
+      if (item) {
+        showToast(nextState ? `${item.name}を「売り切れ」にしました` : `${item.name}の「売り切れ」を解除しました`);
+      }
 
-        if (status === 'preparing') {
-          btnClass = 'bg-amber-500/90 hover:bg-amber-400 text-zinc-950 border-amber-300';
-          badgeClass = 'bg-white text-amber-800';
-        } else if (status === 'soldout') {
-          btnClass = 'bg-red-600/90 hover:bg-red-500 text-white border-red-400';
-          badgeClass = 'bg-white text-red-700';
+      if (isOnlineSync && db) {
+        try {
+          await set(ref(db, `soldOut/${id}`), nextState);
+        } catch (err) {
+          console.error(err);
         }
+      }
+    };
 
+    function renderStatusBoxes() {
+      const prepEl = document.getElementById('preparingControls');
+      const soldEl = document.getElementById('soldoutControls');
+      if (!prepEl || !soldEl) return;
+
+      prepEl.innerHTML = MENU_ITEMS.map((item) => {
+        const active = !!preparingMap[item.id];
         return `
           <button
             type="button"
-            onclick="cycleItemStatus('${item.id}')"
-            class="px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold border transition cursor-pointer flex items-center gap-2 ${btnClass}"
+            onclick="togglePreparing('${item.id}')"
+            class="px-3 py-1.5 rounded-lg text-xs font-bold border transition cursor-pointer flex items-center gap-1.5 ${
+              active
+                ? 'bg-amber-400 text-zinc-950 border-amber-200 shadow-xs'
+                : 'bg-zinc-800 hover:bg-zinc-700 text-zinc-300 border-zinc-700'
+            }"
           >
             <span>${item.name}</span>
-            <span class="px-1.5 py-0.5 rounded text-[10px] font-extrabold ${badgeClass}">
-              ${STATUS_LABEL[status]}
+            <span class="px-1.5 py-0.5 rounded text-[10px] font-extrabold ${
+              active ? 'bg-zinc-950 text-amber-300' : 'bg-zinc-900 text-zinc-400'
+            }">
+              ${active ? 'ON' : 'OFF'}
+            </span>
+          </button>
+        `;
+      }).join('');
+
+      soldEl.innerHTML = MENU_ITEMS.map((item) => {
+        const active = !!soldoutMap[item.id];
+        return `
+          <button
+            type="button"
+            onclick="toggleSoldout('${item.id}')"
+            class="px-3 py-1.5 rounded-lg text-xs font-bold border transition cursor-pointer flex items-center gap-1.5 ${
+              active
+                ? 'bg-red-600 text-white border-red-400 shadow-xs'
+                : 'bg-zinc-800 hover:bg-zinc-700 text-zinc-300 border-zinc-700'
+            }"
+          >
+            <span>${item.name}</span>
+            <span class="px-1.5 py-0.5 rounded text-[10px] font-extrabold ${
+              active ? 'bg-white text-red-700' : 'bg-zinc-900 text-zinc-400'
+            }">
+              ${active ? 'ON' : 'OFF'}
             </span>
           </button>
         `;
@@ -687,7 +752,7 @@
 
       grid.innerHTML = items.map(item => {
         const qty = cart[item.id] || 0;
-        const status = getItemStatus(item.id);
+        const status = getItemDisplayState(item.id);
         const isUnavailable = status !== 'available';
 
         const badgeHtml = status === 'preparing'
@@ -829,7 +894,7 @@
     applyView('customer');
     renderMenu();
     renderCart();
-    renderStatusControls();
+    renderStatusBoxes();
   </script>
 </body>
 </html>
