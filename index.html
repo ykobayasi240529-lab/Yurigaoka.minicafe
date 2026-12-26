@@ -1,444 +1,596 @@
-<!DOCTYPE html>  
-<html lang="ja">  
-<head>  
-  <meta charset="UTF-8">  
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">  
-  <title>ゆりが丘祭り　ミニカフェオーダーシステム</title>  
-  <script src="https://cdn.tailwindcss.com"></script>  
-</head>  
-<body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col font-sans">  
-  
-  <!-- ヘッダー -->  
-  <header class="bg-white shadow-sm sticky top-0 z-30 border-b border-slate-200">  
-    <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">  
-      <div class="flex items-center gap-3">  
-        <h1 class="text-lg sm:text-xl font-bold text-slate-800">ゆりが丘祭り　ミニカフェオーダーシステム</h1>  
-        <span id="syncStatus" class="text-xs px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700 font-medium">接続中...</span>  
-      </div>  
-      <div class="flex items-center gap-2">  
-        <div class="inline-flex rounded-lg bg-slate-100 p-1 border border-slate-200">  
-          <button onclick="setView('split')" id="btn-split" class="px-3 py-1.5 text-sm font-medium rounded-md transition bg-white shadow-sm text-indigo-600">両方表示</button>  
-          <button onclick="setView('customer')" id="btn-customer" class="px-3 py-1.5 text-sm font-medium rounded-md transition text-slate-600 hover:text-slate-900">客側</button>  
-          <button onclick="setView('kitchen')" id="btn-kitchen" class="px-3 py-1.5 text-sm font-medium rounded-md transition text-slate-600 hover:text-slate-900">厨房側</button>  
-        </div>  
-        <button onclick="toggleSound()" id="soundBtn" class="px-3 py-1.5 text-sm font-medium rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700">  
-          通知音: ON  
-        </button>  
-      </div>  
-    </div>  
-  </header>  
-  
-  <!-- メインコンテンツ -->  
-  <main class="flex-1 max-w-7xl w-full mx-auto p-4 grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">  
-      
-    <!-- 客側タブレット画面 -->  
-    <section id="customerPanel" class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden flex flex-col">  
-      <div class="bg-indigo-600 text-white px-5 py-3 flex items-center justify-between">  
-        <h2 class="font-bold text-lg">客側オーダー画面</h2>  
-        <div class="flex gap-1.5">  
-          <button onclick="setCategory('all')" id="cat-all" class="px-3 py-1 text-xs font-bold rounded-full bg-white text-indigo-700">すべて</button>  
-          <button onclick="setCategory('food')" id="cat-food" class="px-3 py-1 text-xs font-bold rounded-full bg-indigo-500 text-white hover:bg-indigo-400">フード</button>  
-          <button onclick="setCategory('drink')" id="cat-drink" class="px-3 py-1 text-xs font-bold rounded-full bg-indigo-500 text-white hover:bg-indigo-400">ドリンク</button>  
-        </div>  
-      </div>  
-  
-      <!-- メニュー一覧 -->  
-      <div id="menuGrid" class="p-4 grid grid-cols-2 sm:grid-cols-3 gap-3 bg-slate-50"></div>  
-  
-      <!-- カートエリア -->  
-      <div class="p-4 border-t border-slate-200 bg-white">  
-        <div class="flex items-center justify-between mb-2">  
-          <h3 class="font-bold text-slate-700">ご注文カート</h3>  
-          <span id="cartTotalCount" class="text-sm font-bold text-indigo-600">合計 0点</span>  
-        </div>  
-        <div id="cartList" class="space-y-2 mb-4 max-h-48 overflow-y-auto text-sm">  
-          <p class="text-slate-400 text-center py-3">カートは空です</p>  
-        </div>  
-        <button onclick="submitOrder()" id="submitBtn" disabled class="w-full py-3.5 rounded-xl font-bold text-white bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-300 disabled:cursor-not-allowed transition shadow-sm text-base">  
-          注文を確定する  
-        </button>  
-      </div>  
-    </section>  
-  
-    <!-- 厨房モニター画面 -->  
-    <section id="kitchenPanel" class="bg-slate-800 rounded-2xl shadow-sm border border-slate-700 overflow-hidden flex flex-col min-h-[400px]">  
-      <div class="bg-slate-900 text-white px-5 py-3 flex items-center justify-between border-b border-slate-700">  
-        <h2 class="font-bold text-lg">厨房モニター</h2>  
-        <span id="kitchenCount" class="px-3 py-1 rounded-full bg-amber-500 text-slate-900 text-sm font-bold">残り注文 0件</span>  
-      </div>  
-      <div id="ordersList" class="p-4 grid grid-cols-1 sm:grid-cols-2 gap-3 flex-1 content-start">  
-        <p class="text-slate-400 text-center py-10 col-span-full">現在の注文はありません</p>  
-      </div>  
-    </section>  
-  
-  </main>  
-  <!-- 案内ポップアップ -->
-<div id="welcomePopup" class="fixed top-4 left-1/2 -translate-x-1/2 w-[92%] max-w-md bg-white border border-slate-300 rounded-2xl shadow-xl p-4 z-50">
-  <div class="flex items-start justify-between gap-3">
-    <p class="text-slate-800 font-bold text-base leading-snug">
-      注文はこちらからお願いします
-    </p>
-    <button
-      type="button"
-      onclick="closeWelcomePopup()"
-      aria-label="閉じる"
-      class="text-slate-400 hover:text-slate-700 text-xl leading-none px-1"
-    >
-      &times;
-    </button>
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ゆりが丘祭り ミニカフェオーダーシステム</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-[#F8F9FA] text-[#1A1A1A] min-h-screen flex flex-col font-sans antialiased selection:bg-amber-100">
+
+  <!-- トップヘッダー（ダークバー） -->
+  <header class="bg-[#18181B] text-white sticky top-0 z-30 border-b border-zinc-800">
+    <div class="max-w-[1440px] mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
+      <!-- 左側：ブランド・タイトル・バッジ -->
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-7 h-7 rounded-md bg-amber-500 text-zinc-950 flex items-center justify-center shrink-0">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M17 8h1a4 4 0 1 1 0 8h-1" />
+            <path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z" />
+            <line x1="6" y1="2" x2="6" y2="4" />
+            <line x1="10" y1="2" x2="10" y2="4" />
+            <line x1="14" y1="2" x2="14" y2="4" />
+          </svg>
+        </div>
+        <h1 class="font-bold text-sm sm:text-base tracking-tight truncate">
+          ゆりが丘祭り <span class="ml-1.5 font-semibold text-zinc-100">ミニカフェオーダーシステム</span>
+        </h1>
+        <span id="syncStatus" class="hidden sm:inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-zinc-800 text-zinc-300 border border-zinc-700 shrink-0">
+          別タブ同期対応
+        </span>
+      </div>
+
+      <!-- 右側：残り注文・表示切替・音ON/OFF -->
+      <div class="flex items-center gap-2 shrink-0">
+        <div class="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-zinc-800/90 border border-zinc-700/80 text-xs font-medium text-zinc-200">
+          <svg class="w-3.5 h-3.5 text-zinc-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2" />
+            <rect x="9" y="3" width="6" height="4" rx="1" />
+          </svg>
+          <span>残り注文</span>
+          <span id="headerOrderCount" class="font-bold text-white tabular-nums">0</span>
+          <span>件</span>
+        </div>
+
+        <div class="inline-flex items-center rounded-md bg-zinc-800/90 p-0.5 border border-zinc-700/80 text-xs">
+          <button type="button" onclick="setView('split')" id="btn-split" class="px-2.5 py-1 rounded text-zinc-300 hover:text-white font-medium transition">
+            両方表示
+          </button>
+          <button type="button" onclick="setView('customer')" id="btn-customer" class="px-2.5 py-1 rounded bg-white text-zinc-900 font-semibold shadow-sm transition">
+            客側
+          </button>
+          <button type="button" onclick="setView('kitchen')" id="btn-kitchen" class="px-2.5 py-1 rounded text-zinc-300 hover:text-white font-medium transition">
+            厨房側
+          </button>
+        </div>
+
+        <button type="button" onclick="toggleSound()" id="soundBtn" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-zinc-800/90 hover:bg-zinc-700 border border-zinc-700/80 text-xs font-medium text-zinc-200 transition">
+          <svg id="soundIcon" class="w-3.5 h-3.5 text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+          </svg>
+          <span id="soundLabel">音ON</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- サブヘッダーバー（客側表示時に表示） -->
+  <div id="subBar" class="bg-white border-b border-zinc-200">
+    <div class="max-w-[1440px] mx-auto px-4 sm:px-6 h-12 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <span class="inline-flex items-center px-2.5 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200/80 text-xs font-bold shrink-0">
+          客側タブレット
+        </span>
+        <p class="text-xs sm:text-sm text-zinc-500 truncate">
+          商品を選んで注文確定を押してください
+        </p>
+      </div>
+
+      <!-- カテゴリフィルター -->
+      <div class="flex items-center gap-1 shrink-0">
+        <button type="button" onclick="setCategory('all')" id="cat-all" class="px-3 py-1 rounded-md text-xs font-semibold bg-zinc-900 text-white transition">
+          すべて
+        </button>
+        <button type="button" onclick="setCategory('food')" id="cat-food" class="px-3 py-1 rounded-md text-xs font-medium text-zinc-600 hover:bg-zinc-100 transition">
+          フード
+        </button>
+        <button type="button" onclick="setCategory('drink')" id="cat-drink" class="px-3 py-1 rounded-md text-xs font-medium text-zinc-600 hover:bg-zinc-100 transition">
+          ドリンク
+        </button>
+      </div>
+    </div>
   </div>
-  <div class="mt-3 flex justify-end">
-    <button
-      type="button"
-      onclick="closeWelcomePopup()"
-      class="px-4 py-1.5 rounded-lg bg-indigo-600 text-white text-sm font-medium hover:bg-indigo-700"
-    >
-      閉じる
-    </button>
+
+  <!-- メインコンテンツ -->
+  <main id="mainContainer" class="flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+    <!-- 左・中央：客側メニューエリア -->
+    <section id="customerPanel" class="lg:col-span-9">
+      <div id="menuGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+    </section>
+
+    <!-- 右：ご注文カートサイドバー -->
+    <aside id="cartPanel" class="lg:col-span-3 bg-white rounded-xl border border-zinc-200/90 shadow-[0_1px_3px_rgba(0,0,0,0.04)] overflow-hidden lg:sticky lg:top-20">
+      <!-- カートヘッダー -->
+      <div class="px-4 py-3.5 border-b border-zinc-100 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <svg class="w-4 h-4 text-zinc-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2" />
+            <rect x="9" y="3" width="6" height="4" rx="1" />
+          </svg>
+          <h2 class="font-bold text-sm text-zinc-800">ご注文カート</h2>
+        </div>
+        <button type="button" onclick="clearCart()" id="clearCartBtn" class="text-xs text-zinc-400 hover:text-zinc-700 font-medium transition">
+          空にする
+        </button>
+      </div>
+
+      <!-- カート中身 -->
+      <div id="cartList" class="min-h-[340px] max-h-[420px] overflow-y-auto px-4 py-3 flex flex-col justify-center">
+        <div class="flex flex-col items-center justify-center text-center py-12 text-zinc-400">
+          <svg class="w-10 h-10 mb-2.5 text-zinc-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+            <circle cx="9" cy="21" r="1" />
+            <circle cx="20" cy="21" r="1" />
+            <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6" />
+          </svg>
+          <p class="text-xs font-medium text-zinc-400">カートは空です</p>
+        </div>
+      </div>
+
+      <!-- カートフッター（ご注文数・確定ボタン） -->
+      <div class="p-4 border-t border-zinc-100 bg-white space-y-3">
+        <div class="flex items-baseline justify-between">
+          <span class="text-xs font-medium text-zinc-500">ご注文数</span>
+          <div class="text-right">
+            <span class="text-xs font-bold text-zinc-800 mr-1">合計</span>
+            <span id="cartTotalCount" class="text-lg font-extrabold text-zinc-900 tabular-nums">0</span>
+            <span class="text-xs font-bold text-zinc-800 ml-0.5">点</span>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          onclick="submitOrder()"
+          id="submitBtn"
+          disabled
+          class="w-full py-3 px-4 rounded-lg font-bold text-sm flex items-center justify-center gap-2 transition bg-[#E5E7EB] text-[#9CA3AF] cursor-not-allowed enabled:bg-[#F59E0B] enabled:hover:bg-[#D97706] enabled:text-white enabled:cursor-pointer enabled:shadow-sm"
+        >
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="22" y1="2" x2="11" y2="13" />
+            <polygon points="22 2 15 22 11 13 2 9 22 2" />
+          </svg>
+          <span>注文を確定する</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- 厨房モニター画面 -->
+    <section id="kitchenPanel" class="hidden lg:col-span-12 bg-zinc-900 rounded-xl border border-zinc-800 overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-zinc-800 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+          <h2 class="font-bold text-sm sm:text-base text-white">厨房モニター</h2>
+        </div>
+        <span id="kitchenCount" class="px-3 py-0.5 rounded-full bg-amber-400 text-zinc-950 text-xs font-bold tabular-nums">
+          残り注文 0件
+        </span>
+      </div>
+      <div id="ordersList" class="p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <p class="text-zinc-400 text-sm text-center py-12 col-span-full">現在の注文はありません</p>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- トースト通知 -->
+  <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 bg-zinc-900 text-white border border-zinc-700 px-5 py-2.5 rounded-full shadow-lg text-xs sm:text-sm font-medium opacity-0 pointer-events-none transition-opacity duration-300 z-50">
+    注文を送信しました
   </div>
-</div>
-  <!-- トースト通知 -->  
-  <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 bg-slate-900 text-white px-5 py-3 rounded-full shadow-lg text-sm font-medium opacity-0 pointer-events-none transition-opacity duration-300 z-50">  
-    注文を送信しました！  
-  </div>  
-  
-  <!-- Firebase SDK (別端末リアルタイム同期用) -->  
-  <script type="module">  
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";  
-    import { getDatabase, ref, push, onValue, remove, runTransaction } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";  
-  
-    const firebaseConfig = {  
-      databaseURL: "https://yurigaoka-fastival-default-rtdb.firebaseio.com"  
-    };  
-  
-    const app = initializeApp(firebaseConfig);  
-    const db = getDatabase(app);  
-    const ordersRef = ref(db, 'orders');  
-    const counterRef = ref(db, 'orderCounter');  
-  
-    const PRICE_LABEL = 'チケット無しの場合　10円';  
-    const MENU_ITEMS = [  
-      { id: 'f1', category: 'food', name: 'フランクフルト', priceLabel: PRICE_LABEL },  
-      { id: 'd1', category: 'drink', name: '水', priceLabel: '' },  
-      { id: 'd2', category: 'drink', name: 'カルピス', priceLabel: PRICE_LABEL },  
-      { id: 'd3', category: 'drink', name: 'ソーダ', priceLabel: PRICE_LABEL },  
-      { id: 'd4', category: 'drink', name: 'コーンスープ', priceLabel: PRICE_LABEL }  
-    ];  
-  
-    let currentCategory = 'all';  
-    let cart = {};  
-    let soundEnabled = true;  
-    let knownOrderKeys = new Set();  
-    let isFirstLoad = true;  
-    let ordersData = [];  
-  
-    // 接続ステータス表示  
-    const syncStatusEl = document.getElementById('syncStatus');  
-  
-    // Firebaseから注文データをリアルタイム監視  
-    onValue(ordersRef, (snapshot) => {  
-      syncStatusEl.textContent = 'オンライン同期中';  
-      syncStatusEl.className = 'text-xs px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700 font-medium';  
-  
-      const val = snapshot.val() || {};  
-      const entries = Object.entries(val).map(([key, data]) => ({ key, ...data }));  
-      // 注文時刻の古い順（先着順）に並べる  
-      entries.sort((a, b) => a.timestamp - b.timestamp);  
-  
-      // 新規注文が来たらチャイムを鳴らす  
-      if (!isFirstLoad) {  
-        const hasNew = entries.some(o => !knownOrderKeys.has(o.key));  
-        if (hasNew && soundEnabled) {  
-          playChime();  
-        }  
-      }  
-      knownOrderKeys = new Set(entries.map(o => o.key));  
-      isFirstLoad = false;  
-  
-      ordersData = entries;  
-      renderKitchen();  
-    }, (error) => {  
-      console.error(error);  
-      syncStatusEl.textContent = '接続エラー';  
-      syncStatusEl.className = 'text-xs px-2.5 py-1 rounded-full bg-red-100 text-red-700 font-medium';  
-    });  
-  
-    // 通知音（Web Audio API）  
-    function playChime() {  
-      try {  
-        const ctx = new (window.AudioContext || window.webkitAudioContext)();  
-        const osc = ctx.createOscillator();  
-        const gain = ctx.createGain();  
-        osc.type = 'sine';  
-        osc.frequency.setValueAtTime(880, ctx.currentTime);  
-        osc.frequency.setValueAtTime(1174.66, ctx.currentTime + 0.12);  
-        gain.gain.setValueAtTime(0.15, ctx.currentTime);  
-        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.5);  
-        osc.connect(gain);  
-        gain.connect(ctx.destination);  
-        osc.start();  
-        osc.stop(ctx.currentTime + 0.5);  
-      } catch (e) {}  
-    }  
-  
-    // グローバル関数として登録  
-    window.setView = (mode) => {  
-      const cust = document.getElementById('customerPanel');  
-      const kitch = document.getElementById('kitchenPanel');  
-      const main = document.querySelector('main');  
-  
-      ['split', 'customer', 'kitchen'].forEach(m => {  
-        const btn = document.getElementById(`btn-${m}`);  
-        if (m === mode) {  
-          btn.className = 'px-3 py-1.5 text-sm font-medium rounded-md transition bg-white shadow-sm text-indigo-600';  
-        } else {  
-          btn.className = 'px-3 py-1.5 text-sm font-medium rounded-md transition text-slate-600 hover:text-slate-900';  
-        }  
-      });  
-  
-      if (mode === 'split') {  
-        cust.classList.remove('hidden');  
-        kitch.classList.remove('hidden');  
-        main.className = 'flex-1 max-w-7xl w-full mx-auto p-4 grid grid-cols-1 lg:grid-cols-2 gap-6 items-start';  
-      } else if (mode === 'customer') {  
-        cust.classList.remove('hidden');  
-        kitch.classList.add('hidden');  
-        main.className = 'flex-1 max-w-3xl w-full mx-auto p-4 grid grid-cols-1 gap-6 items-start';  
-      } else {  
-        cust.classList.add('hidden');  
-        kitch.classList.remove('hidden');  
-        main.className = 'flex-1 max-w-5xl w-full mx-auto p-4 grid grid-cols-1 gap-6 items-start';  
-      }  
-    };  
-  
-    window.toggleSound = () => {  
-      soundEnabled = !soundEnabled;  
-      document.getElementById('soundBtn').textContent = `通知音: ${soundEnabled ? 'ON' : 'OFF'}`;  
-    };  
-  <!-- 案内ポップアップ -->
-<div id="welcomePopup" class="fixed top-4 left-1/2 -translate-x-1/2 w-[92%] max-w-md bg-white border border-slate-300 rounded-2xl shadow-xl p-4 z-50">
-  <div class="flex items-start justify-between gap-3">
-    <p class="text-slate-800 font-bold text-base leading-snug">
-      注文はこちらからお願いします
-    </p>
-    <button
-      type="button"
-      onclick="closeWelcomePopup()"
-      aria-label="閉じる"
-      class="text-slate-400 hover:text-slate-700 text-xl leading-none px-1"
-    >
-      &times;
-    </button>
-  </div>
-  <div class="mt-3 flex justify-end">
-    <button
-      type="button"
-      onclick="closeWelcomePopup()"
-      class="px-4 py-1.5 rounded-lg bg-indigo-600 text-white text-sm font-medium hover:bg-indigo-700"
-    >
-      閉じる
-    </button>
-  </div>
-</div>
-    window.setCategory = (cat) => {  
-      currentCategory = cat;  
-      ['all', 'food', 'drink'].forEach(c => {  
-        const btn = document.getElementById(`cat-${c}`);  
-        if (c === cat) {  
-          btn.className = 'px-3 py-1 text-xs font-bold rounded-full bg-white text-indigo-700';  
-        } else {  
-          btn.className = 'px-3 py-1 text-xs font-bold rounded-full bg-indigo-500 text-white hover:bg-indigo-400';  
-        }  
-      });  
-      renderMenu();  
-    };  
-  
-    window.updateCart = (id, delta) => {  
-      const next = (cart[id] || 0) + delta;  
-      if (next <= 0) {  
-        delete cart[id];  
-      } else {  
-        cart[id] = next;  
-      }  
-      renderMenu();  
-      renderCart();  
-    };  
-  
-    window.submitOrder = async () => {  
-      const entries = Object.entries(cart);  
-      if (entries.length === 0) return;  
-  
-      const btn = document.getElementById('submitBtn');  
-      btn.disabled = true;  
-      btn.textContent = '送信中...';  
-  
-      try {  
-        // 注文番号を1つ増やす  
-        const tx = await runTransaction(counterRef, (curr) => (curr || 0) + 1);  
-        const orderNumber = tx.snapshot.val();  
-  
-        const items = entries.map(([id, qty]) => {  
-          const item = MENU_ITEMS.find(m => m.id === id);  
-          return { id: item.id, name: item.name, qty };  
-        });  
-  
-        await push(ordersRef, {  
-          orderNumber,  
-          items,  
-          timestamp: Date.now()  
-        });  
-  
-        cart = {};  
-        renderMenu();  
-        renderCart();  
-        showToast(`注文を厨房に送信しました！`);  
-      } catch (err) {  
-        alert('送信に失敗しました。ネットワークやFirebaseのルールを確認してください。');  
-        console.error(err);  
-      } finally {  
-        btn.textContent = '注文を確定する';  
-        renderCart();  
-      }  
-    };  
-  
-    window.completeOrder = async (key) => {  
-      try {  
-        await remove(ref(db, `orders/${key}`));  
-      } catch (err) {  
-        alert('消去に失敗しました。');  
-        console.error(err);  
-      }  
-    };  
-  
-    function showToast(msg) {  
-      const toast = document.getElementById('toast');  
-      toast.textContent = msg;  
-      toast.classList.remove('opacity-0');  
-      setTimeout(() => toast.classList.add('opacity-0'), 2500);  
-    }  
-  
-    function renderMenu() {  
-      const grid = document.getElementById('menuGrid');  
-      const items = currentCategory === 'all'  
-        ? MENU_ITEMS  
-        : MENU_ITEMS.filter(m => m.category === currentCategory);  
-  
-      grid.innerHTML = items.map(item => {  
-        const qty = cart[item.id] || 0;  
-        return `  
-          <div class="bg-white rounded-xl p-3.5 border border-slate-200 shadow-sm flex flex-col justify-between gap-3">  
-            <div>  
-              <h4 class="font-bold text-slate-800 text-base leading-snug">${item.name}</h4>  
-              ${item.priceLabel ? `<p class="text-xs text-slate-500 mt-1">${item.priceLabel}</p>` : ''}  
-            </div>  
-            ${qty === 0 ? `  
-              <button onclick="updateCart('${item.id}', 1)" class="w-full py-2 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold text-sm transition">  
-                追加  
-              </button>  
-            ` : `  
-              <div class="flex items-center justify-between bg-indigo-50 rounded-lg p-1">  
-                <button onclick="updateCart('${item.id}', -1)" class="w-8 h-8 rounded-md bg-white text-indigo-700 font-bold shadow-sm">-</button>  
-                <span class="font-bold text-indigo-900">${qty}</span>  
-                <button onclick="updateCart('${item.id}', 1)" class="w-8 h-8 rounded-md bg-indigo-600 text-white font-bold shadow-sm">+</button>  
-              </div>  
-            `}  
-          </div>  
-        `;  
-      }).join('');  
-    }  
-  
-    function renderCart() {  
-      const list = document.getElementById('cartList');  
-      const totalEl = document.getElementById('cartTotalCount');  
-      const btn = document.getElementById('submitBtn');  
-      const entries = Object.entries(cart);  
-  
-      const totalQty = entries.reduce((sum, [, qty]) => sum + qty, 0);  
-      totalEl.textContent = `合計 ${totalQty}点`;  
-      btn.disabled = totalQty === 0;  
-  
-      if (entries.length === 0) {  
-        list.innerHTML = '<p class="text-slate-400 text-center py-3">カートは空です</p>';  
-        return;  
-      }  
-  
-      list.innerHTML = entries.map(([id, qty]) => {  
-        const item = MENU_ITEMS.find(m => m.id === id);  
-        return `  
-          <div class="flex items-center justify-between bg-slate-50 px-3 py-2 rounded-lg border border-slate-100">  
-            <div>  
-              <div class="font-bold text-slate-800">${item.name}</div>  
-              ${item.priceLabel ? `<div class="text-xs text-slate-500">${item.priceLabel}</div>` : ''}  
-            </div>  
-            <div class="flex items-center gap-2">  
-              <button onclick="updateCart('${id}', -1)" class="w-7 h-7 rounded bg-white border border-slate-200 font-bold text-slate-600">-</button>  
-              <span class="w-5 text-center font-bold">${qty}</span>  
-              <button onclick="updateCart('${id}', 1)" class="w-7 h-7 rounded bg-indigo-600 text-white font-bold">+</button>  
-            </div>  
-          </div>  
-        `;  
-      }).join('');  
-    }  
-  
-    function formatTime(ts) {  
-      const d = new Date(ts);  
-      return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;  
-    }  
-  
-    function formatElapsed(ts) {  
-      const diff = Math.max(0, Math.floor((Date.now() - ts) / 1000));  
-      const m = Math.floor(diff / 60);  
-      const s = diff % 60;  
-      return `${m}:${String(s).padStart(2, '0')}`;  
-    }  
-  
-    function renderKitchen() {  
-      const container = document.getElementById('ordersList');  
-      const countEl = document.getElementById('kitchenCount');  
-      countEl.textContent = `残り注文 ${ordersData.length}件`;  
-  
-      if (ordersData.length === 0) {  
-        container.innerHTML = '<p class="text-slate-400 text-center py-10 col-span-full">現在の注文はありません</p>';  
-        return;  
-      }  
-  
-      container.innerHTML = ordersData.map(order => `  
-        <div class="bg-slate-700 rounded-xl p-4 border border-slate-600 flex flex-col justify-between gap-3">  
-          <div>  
-            <div class="flex items-center justify-between border-b border-slate-600 pb-2 mb-3">  
-              <span class="text-xl font-black text-amber-400">#${order.orderNumber}</span>  
-              <div class="text-right text-xs text-slate-300">  
-                <div>${formatTime(order.timestamp)}</div>  
-                <div class="font-mono text-amber-200 font-bold" data-ts="${order.timestamp}">経過 ${formatElapsed(order.timestamp)}</div>  
-              </div>  
-            </div>  
-            <ul class="space-y-2">  
-              ${order.items.map(it => `  
-                <li class="flex items-center justify-between text-white text-lg font-bold">  
-                  <span>${it.name}</span>  
-                  <span class="bg-slate-900 text-amber-300 px-2.5 py-0.5 rounded-lg">× ${it.qty}</span>  
-                </li>  
-              `).join('')}  
-            </ul>  
-          </div>  
-          <button onclick="completeOrder('${order.key}')" class="w-full py-2.5 mt-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm transition">  
-            完了（消去）  
-          </button>  
-        </div>  
-      `).join('');  
-    }  
-  
-    // 経過時間を1秒ごとに更新  
-    setInterval(() => {  
-      document.querySelectorAll('[data-ts]').forEach(el => {  
-        const ts = Number(el.getAttribute('data-ts'));  
-        el.textContent = `経過 ${formatElapsed(ts)}`;  
-      });  
-    }, 1000);  
-  
-    // 初期描画  
-    renderMenu();  
-    renderCart();  
-  </script>  
-</body>  
-</html>  
+
+  <!-- Firebase SDK (別端末リアルタイム同期用 + ローカルフォールバック) -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getDatabase, ref, push, onValue, remove, runTransaction } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+    const firebaseConfig = {
+      databaseURL: "https://yurigaoka-fastival-default-rtdb.firebaseio.com"
+    };
+
+    const PRICE_LABEL = 'チケット無しの場合 10円';
+    const MENU_ITEMS = [
+      { id: 'f1', category: 'food', name: 'フランクフルト', priceLabel: PRICE_LABEL },
+      { id: 'd1', category: 'drink', name: '水', priceLabel: '' },
+      { id: 'd2', category: 'drink', name: 'カルピス', priceLabel: PRICE_LABEL },
+      { id: 'd3', category: 'drink', name: 'ソーダ', priceLabel: PRICE_LABEL },
+      { id: 'd4', category: 'drink', name: 'コーンスープ', priceLabel: PRICE_LABEL }
+    ];
+
+    let currentView = 'customer';
+    let currentCategory = 'all';
+    let cart = {};
+    let soundEnabled = true;
+    let knownOrderKeys = new Set();
+    let isFirstLoad = true;
+    let ordersData = [];
+    let isOnlineSync = false;
+    let localOrderSeq = Number(localStorage.getItem('yurigaoka_local_seq') || '0');
+
+    const syncStatusEl = document.getElementById('syncStatus');
+
+    function loadLocalOrders() {
+      try {
+        const raw = localStorage.getItem('yurigaoka_local_orders');
+        const list = raw ? JSON.parse(raw) : [];
+        ordersData = Array.isArray(list) ? list.sort((a, b) => a.timestamp - b.timestamp) : [];
+        renderKitchen();
+      } catch (e) {
+        ordersData = [];
+        renderKitchen();
+      }
+    }
+
+    function saveLocalOrders() {
+      localStorage.setItem('yurigaoka_local_orders', JSON.stringify(ordersData));
+      localStorage.setItem('yurigaoka_local_seq', String(localOrderSeq));
+    }
+
+    // 初期状態としてローカル保存があれば反映
+    loadLocalOrders();
+
+    let db = null;
+    let ordersRef = null;
+    let counterRef = null;
+
+    try {
+      const app = initializeApp(firebaseConfig);
+      db = getDatabase(app);
+      ordersRef = ref(db, 'orders');
+      counterRef = ref(db, 'orderCounter');
+
+      onValue(ordersRef, (snapshot) => {
+        isOnlineSync = true;
+        syncStatusEl.textContent = '別タブ同期対応';
+        syncStatusEl.className = 'hidden sm:inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-zinc-800 text-emerald-300 border border-zinc-700 shrink-0';
+
+        const val = snapshot.val() || {};
+        const entries = Object.entries(val).map(([key, data]) => ({ key, ...data }));
+        entries.sort((a, b) => a.timestamp - b.timestamp);
+
+        if (!isFirstLoad) {
+          const hasNew = entries.some(o => !knownOrderKeys.has(o.key));
+          if (hasNew && soundEnabled) {
+            playChime();
+          }
+        }
+        knownOrderKeys = new Set(entries.map(o => o.key));
+        isFirstLoad = false;
+
+        ordersData = entries;
+        renderKitchen();
+      }, () => {
+        isOnlineSync = false;
+        syncStatusEl.textContent = '別タブ同期対応';
+        loadLocalOrders();
+      });
+    } catch (e) {
+      isOnlineSync = false;
+    }
+
+    function playChime() {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(880, ctx.currentTime);
+        osc.frequency.setValueAtTime(1174.66, ctx.currentTime + 0.12);
+        gain.gain.setValueAtTime(0.15, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.5);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.5);
+      } catch (e) {}
+    }
+
+    window.setView = (mode) => {
+      currentView = mode;
+      const cust = document.getElementById('customerPanel');
+      const cartEl = document.getElementById('cartPanel');
+      const kitch = document.getElementById('kitchenPanel');
+      const subBar = document.getElementById('subBar');
+      const main = document.getElementById('mainContainer');
+
+      ['split', 'customer', 'kitchen'].forEach(m => {
+        const btn = document.getElementById(`btn-${m}`);
+        if (m === mode) {
+          btn.className = 'px-2.5 py-1 rounded bg-white text-zinc-900 font-semibold shadow-sm transition';
+        } else {
+          btn.className = 'px-2.5 py-1 rounded text-zinc-300 hover:text-white font-medium transition';
+        }
+      });
+
+      if (mode === 'customer') {
+        subBar.classList.remove('hidden');
+        cust.classList.remove('hidden');
+        cartEl.classList.remove('hidden');
+        kitch.classList.add('hidden');
+        cust.className = 'lg:col-span-9';
+        cartEl.className = 'lg:col-span-3 bg-white rounded-xl border border-zinc-200/90 shadow-[0_1px_3px_rgba(0,0,0,0.04)] overflow-hidden lg:sticky lg:top-20';
+        main.className = 'flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start';
+      } else if (mode === 'kitchen') {
+        subBar.classList.add('hidden');
+        cust.classList.add('hidden');
+        cartEl.classList.add('hidden');
+        kitch.classList.remove('hidden');
+        kitch.className = 'lg:col-span-12 bg-zinc-900 rounded-xl border border-zinc-800 overflow-hidden';
+        main.className = 'flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 py-6 grid grid-cols-1 gap-6 items-start';
+      } else {
+        subBar.classList.remove('hidden');
+        cust.classList.remove('hidden');
+        cartEl.classList.remove('hidden');
+        kitch.classList.remove('hidden');
+        cust.className = 'lg:col-span-5';
+        cartEl.className = 'lg:col-span-3 bg-white rounded-xl border border-zinc-200/90 shadow-[0_1px_3px_rgba(0,0,0,0.04)] overflow-hidden lg:sticky lg:top-20';
+        kitch.className = 'lg:col-span-4 bg-zinc-900 rounded-xl border border-zinc-800 overflow-hidden lg:sticky lg:top-20';
+        main.className = 'flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start';
+      }
+    };
+
+    window.toggleSound = () => {
+      soundEnabled = !soundEnabled;
+      document.getElementById('soundLabel').textContent = soundEnabled ? '音ON' : '音OFF';
+      const icon = document.getElementById('soundIcon');
+      icon.classList.toggle('text-amber-400', soundEnabled);
+      icon.classList.toggle('text-zinc-500', !soundEnabled);
+    };
+
+    window.setCategory = (cat) => {
+      currentCategory = cat;
+      ['all', 'food', 'drink'].forEach(c => {
+        const btn = document.getElementById(`cat-${c}`);
+        if (c === cat) {
+          btn.className = 'px-3 py-1 rounded-md text-xs font-semibold bg-zinc-900 text-white transition';
+        } else {
+          btn.className = 'px-3 py-1 rounded-md text-xs font-medium text-zinc-600 hover:bg-zinc-100 transition';
+        }
+      });
+      renderMenu();
+    };
+
+    window.updateCart = (id, delta) => {
+      const next = (cart[id] || 0) + delta;
+      if (next <= 0) {
+        delete cart[id];
+      } else {
+        cart[id] = next;
+      }
+      renderMenu();
+      renderCart();
+    };
+
+    window.clearCart = () => {
+      cart = {};
+      renderMenu();
+      renderCart();
+    };
+
+    window.submitOrder = async () => {
+      const entries = Object.entries(cart);
+      if (entries.length === 0) return;
+
+      const btn = document.getElementById('submitBtn');
+      btn.disabled = true;
+
+      const items = entries.map(([id, qty]) => {
+        const item = MENU_ITEMS.find(m => m.id === id);
+        return { id: item.id, name: item.name, qty };
+      });
+
+      try {
+        if (isOnlineSync && counterRef && ordersRef) {
+          const tx = await runTransaction(counterRef, (curr) => (curr || 0) + 1);
+          const orderNumber = tx.snapshot.val();
+          await push(ordersRef, {
+            orderNumber,
+            items,
+            timestamp: Date.now()
+          });
+          cart = {};
+          renderMenu();
+          renderCart();
+          showToast(`注文 #${orderNumber} を送信しました`);
+          return;
+        }
+        throw new Error('offline fallback');
+      } catch (err) {
+        localOrderSeq += 1;
+        const key = `local_${Date.now()}_${localOrderSeq}`;
+        ordersData.push({
+          key,
+          orderNumber: localOrderSeq,
+          items,
+          timestamp: Date.now()
+        });
+        saveLocalOrders();
+        cart = {};
+        renderMenu();
+        renderCart();
+        renderKitchen();
+        if (soundEnabled && currentView !== 'customer') {
+          playChime();
+        }
+        showToast(`注文 #${localOrderSeq} を送信しました`);
+      }
+    };
+
+    window.completeOrder = async (key) => {
+      try {
+        if (isOnlineSync && db && String(key).indexOf('local_') !== 0) {
+          await remove(ref(db, `orders/${key}`));
+          return;
+        }
+      } catch (err) {}
+      ordersData = ordersData.filter(o => o.key !== key);
+      saveLocalOrders();
+      renderKitchen();
+    };
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.classList.remove('opacity-0');
+      setTimeout(() => toast.classList.add('opacity-0'), 2400);
+    }
+
+    function renderMenu() {
+      const grid = document.getElementById('menuGrid');
+      const items = currentCategory === 'all'
+        ? MENU_ITEMS
+        : MENU_ITEMS.filter(m => m.category === currentCategory);
+
+      grid.innerHTML = items.map(item => {
+        const qty = cart[item.id] || 0;
+        return `
+          <div class="bg-white rounded-xl border border-zinc-200/90 p-5 shadow-[0_1px_2px_rgba(0,0,0,0.03)] flex flex-col justify-between gap-6">
+            <div>
+              <h3 class="text-base font-bold text-zinc-900 leading-snug">${item.name}</h3>
+              ${item.priceLabel ? `
+                <span class="inline-block mt-2 px-2.5 py-1 rounded-md bg-[#F4F4F5] text-[#52525B] text-[11px] font-medium">
+                  ${item.priceLabel}
+                </span>
+              ` : ''}
+            </div>
+
+            ${qty === 0 ? `
+              <button
+                type="button"
+                onclick="updateCart('${item.id}', 1)"
+                class="w-full py-2.5 px-4 rounded-lg bg-[#F59E0B] hover:bg-[#D97706] active:scale-[0.99] text-white font-bold text-sm inline-flex items-center justify-center gap-1.5 transition cursor-pointer"
+              >
+                <span class="text-base leading-none font-bold">+</span>
+                <span>カートに追加</span>
+              </button>
+            ` : `
+              <div class="w-full py-1 px-2 rounded-lg bg-amber-50 border border-amber-200 flex items-center justify-between">
+                <button
+                  type="button"
+                  onclick="updateCart('${item.id}', -1)"
+                  class="w-8 h-8 rounded-md bg-white hover:bg-zinc-100 text-zinc-800 font-bold text-base border border-zinc-200 flex items-center justify-center transition cursor-pointer"
+                >−</button>
+                <span class="font-extrabold text-sm text-zinc-900 tabular-nums">${qty} 点追加中</span>
+                <button
+                  type="button"
+                  onclick="updateCart('${item.id}', 1)"
+                  class="w-8 h-8 rounded-md bg-[#F59E0B] hover:bg-[#D97706] text-white font-bold text-base flex items-center justify-center transition cursor-pointer"
+                >+</button>
+              </div>
+            `}
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderCart() {
+      const list = document.getElementById('cartList');
+      const totalEl = document.getElementById('cartTotalCount');
+      const btn = document.getElementById('submitBtn');
+      const entries = Object.entries(cart);
+
+      const totalQty = entries.reduce((sum, [, qty]) => sum + qty, 0);
+      totalEl.textContent = String(totalQty);
+      btn.disabled = totalQty === 0;
+
+      if (entries.length === 0) {
+        list.innerHTML = `
+          <div class="flex flex-col items-center justify-center text-center py-12 text-zinc-400">
+            <svg class="w-10 h-10 mb-2.5 text-zinc-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+              <circle cx="9" cy="21" r="1" />
+              <circle cx="20" cy="21" r="1" />
+              <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6" />
+            </svg>
+            <p class="text-xs font-medium text-zinc-400">カートは空です</p>
+          </div>
+        `;
+        return;
+      }
+
+      list.innerHTML = `
+        <div class="space-y-2.5 self-start w-full">
+          ${entries.map(([id, qty]) => {
+            const item = MENU_ITEMS.find(m => m.id === id);
+            return `
+              <div class="flex items-center justify-between gap-2 p-2.5 rounded-lg bg-zinc-50 border border-zinc-200/80">
+                <div class="min-w-0">
+                  <div class="text-xs font-bold text-zinc-900 truncate">${item.name}</div>
+                  ${item.priceLabel ? `<div class="text-[10px] text-zinc-500 mt-0.5">${item.priceLabel}</div>` : ''}
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <button type="button" onclick="updateCart('${id}', -1)" class="w-6 h-6 rounded bg-white border border-zinc-200 text-zinc-700 font-bold text-xs flex items-center justify-center hover:bg-zinc-100 cursor-pointer">−</button>
+                  <span class="w-5 text-center text-xs font-extrabold text-zinc-900 tabular-nums">${qty}</span>
+                  <button type="button" onclick="updateCart('${id}', 1)" class="w-6 h-6 rounded bg-[#F59E0B] text-white font-bold text-xs flex items-center justify-center hover:bg-[#D97706] cursor-pointer">+</button>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+    }
+
+    function formatTime(ts) {
+      const d = new Date(ts);
+      return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+    }
+
+    function formatElapsed(ts) {
+      const diff = Math.max(0, Math.floor((Date.now() - ts) / 1000));
+      const m = Math.floor(diff / 60);
+      const s = diff % 60;
+      return `${m}:${String(s).padStart(2, '0')}`;
+    }
+
+    function renderKitchen() {
+      const container = document.getElementById('ordersList');
+      const countEl = document.getElementById('kitchenCount');
+      const headerCountEl = document.getElementById('headerOrderCount');
+
+      countEl.textContent = `残り注文 ${ordersData.length}件`;
+      headerCountEl.textContent = String(ordersData.length);
+
+      if (ordersData.length === 0) {
+        container.innerHTML = '<p class="text-zinc-400 text-sm text-center py-12 col-span-full">現在の注文はありません</p>';
+        return;
+      }
+
+      container.innerHTML = ordersData.map(order => `
+        <div class="bg-zinc-800 rounded-xl p-4 border border-zinc-700 flex flex-col justify-between gap-3">
+          <div>
+            <div class="flex items-center justify-between border-b border-zinc-700 pb-2 mb-3">
+              <span class="text-lg font-black text-amber-400 tabular-nums">#${order.orderNumber}</span>
+              <div class="text-right text-xs text-zinc-300">
+                <div>${formatTime(order.timestamp)}</div>
+                <div class="font-mono text-amber-200 font-bold" data-ts="${order.timestamp}">経過 ${formatElapsed(order.timestamp)}</div>
+              </div>
+            </div>
+            <ul class="space-y-1.5">
+              ${order.items.map(it => `
+                <li class="flex items-center justify-between text-white text-sm font-bold">
+                  <span>${it.name}</span>
+                  <span class="bg-zinc-900 text-amber-300 px-2 py-0.5 rounded text-xs tabular-nums">× ${it.qty}</span>
+                </li>
+              `).join('')}
+            </ul>
+          </div>
+          <button type="button" onclick="completeOrder('${order.key}')" class="w-full py-2 mt-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs transition cursor-pointer">
+            完了（消去）
+          </button>
+        </div>
+      `).join('');
+    }
+
+    setInterval(() => {
+      document.querySelectorAll('[data-ts]').forEach(el => {
+        const ts = Number(el.getAttribute('data-ts'));
+        el.textContent = `経過 ${formatElapsed(ts)}`;
+      });
+    }, 1000);
+
+    // 初期描画（画像と同じ「客側」選択・2列カード＋右カートレイアウト）
+    setView('customer');
+    renderMenu();
+    renderCart();
+  </script>
+</body>
+</html>
