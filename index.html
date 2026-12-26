@@ -240,6 +240,16 @@
           残り注文 0件
         </span>
       </div>
+
+      <!-- 売り切れ管理パネル -->
+      <div class="px-5 py-4 border-b border-zinc-800 bg-zinc-950/50">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="text-xs sm:text-sm font-bold text-zinc-200">商品の売り切れ管理（タップで切替）</h3>
+          <span class="text-[11px] text-zinc-400">客側画面に即座に反映されます</span>
+        </div>
+        <div id="soldOutControls" class="flex flex-wrap gap-2"></div>
+      </div>
+
       <div id="ordersList" class="p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
         <p class="text-zinc-400 text-sm text-center py-12 col-span-full">現在の注文はありません</p>
       </div>
@@ -255,7 +265,7 @@
   <!-- Firebase SDK (別端末リアルタイム同期用 + ローカルフォールバック) -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-    import { getDatabase, ref, push, onValue, remove, runTransaction } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+    import { getDatabase, ref, push, onValue, remove, runTransaction, set } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
     const firebaseConfig = {
       databaseURL: "https://yurigaoka-fastival-default-rtdb.firebaseio.com"
@@ -276,6 +286,7 @@
     let isKitchenUnlocked = false;
     let currentCategory = 'all';
     let cart = {};
+    let soldOutMap = {};
     let soundEnabled = true;
     let knownOrderKeys = new Set();
     let isFirstLoad = true;
@@ -341,17 +352,46 @@
       localStorage.setItem('yurigaoka_local_seq', String(localOrderSeq));
     }
 
+    function loadLocalSoldOut() {
+      try {
+        const raw = localStorage.getItem('yurigaoka_local_soldout');
+        soldOutMap = raw ? JSON.parse(raw) : {};
+      } catch (e) {
+        soldOutMap = {};
+      }
+    }
+
+    function saveLocalSoldOut() {
+      localStorage.setItem('yurigaoka_local_soldout', JSON.stringify(soldOutMap));
+    }
+
+    function removeSoldOutFromCart() {
+      let removed = false;
+      Object.keys(cart).forEach((id) => {
+        if (soldOutMap[id]) {
+          delete cart[id];
+          removed = true;
+        }
+      });
+      if (removed) {
+        showToast('売り切れになった商品をカートから削除しました');
+      }
+    }
+
     loadLocalOrders();
+    loadLocalSoldOut();
 
     let db = null;
     let ordersRef = null;
     let counterRef = null;
+    let soldOutRef = null;
 
     try {
       const app = initializeApp(firebaseConfig);
       db = getDatabase(app);
       ordersRef = ref(db, 'orders');
       counterRef = ref(db, 'orderCounter');
+      soldOutRef = ref(db, 'soldOut');
 
       onValue(ordersRef, (snapshot) => {
         isOnlineSync = true;
@@ -374,8 +414,67 @@
         isOnlineSync = false;
         loadLocalOrders();
       });
+
+      onValue(soldOutRef, (snapshot) => {
+        soldOutMap = snapshot.val() || {};
+        saveLocalSoldOut();
+        removeSoldOutFromCart();
+        renderMenu();
+        renderCart();
+        renderSoldOutControls();
+      });
     } catch (e) {
       isOnlineSync = false;
+    }
+
+    window.toggleSoldOut = async (id) => {
+      const nextState = !soldOutMap[id];
+      soldOutMap[id] = nextState;
+      saveLocalSoldOut();
+      removeSoldOutFromCart();
+      renderMenu();
+      renderCart();
+      renderSoldOutControls();
+
+      const item = MENU_ITEMS.find(m => m.id === id);
+      if (item) {
+        showToast(nextState ? `${item.name}を「売り切れ」にしました` : `${item.name}の売り切れを解除しました`);
+      }
+
+      if (isOnlineSync && db) {
+        try {
+          await set(ref(db, `soldOut/${id}`), nextState);
+        } catch (err) {
+          console.error(err);
+        }
+      }
+    };
+
+    function renderSoldOutControls() {
+      const container = document.getElementById('soldOutControls');
+      if (!container) return;
+
+      container.innerHTML = MENU_ITEMS.map((item) => {
+        const isSoldOut = !!soldOutMap[item.id];
+        return `
+          <button
+            type="button"
+            onclick="toggleSoldOut('${item.id}')"
+            class="px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold border transition cursor-pointer flex items-center gap-2 ${
+              isSoldOut
+                ? 'bg-red-600/90 hover:bg-red-500 text-white border-red-400'
+                : 'bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border-zinc-700'
+            }"
+          >
+            <span>${item.name}</span>
+            <span class="px-1.5 py-0.5 rounded text-[10px] font-extrabold ${
+              isSoldOut ? 'bg-white text-red-700' : 'bg-emerald-500/20 text-emerald-300'
+            }">
+              ${isSoldOut ? '売り切れ' : '販売中'}
+            </span>
+          </button>
+        `;
+      }).join('');
     }
 
     function playChime() {
@@ -469,6 +568,7 @@
     };
 
     window.updateCart = (id, delta) => {
+      if (soldOutMap[id] && delta > 0) return;
       const next = (cart[id] || 0) + delta;
       if (next <= 0) {
         delete cart[id];
@@ -486,7 +586,7 @@
     };
 
     window.submitOrder = async () => {
-      const entries = Object.entries(cart);
+      const entries = Object.entries(cart).filter(([id]) => !soldOutMap[id]);
       if (entries.length === 0) return;
 
       const btn = document.getElementById('submitBtn');
@@ -561,18 +661,35 @@
 
       grid.innerHTML = items.map(item => {
         const qty = cart[item.id] || 0;
+        const isSoldOut = !!soldOutMap[item.id];
         return `
-          <div class="bg-white rounded-xl border border-zinc-200/90 p-6 shadow-[0_1px_2px_rgba(0,0,0,0.03)] flex flex-col justify-between gap-7">
+          <div class="bg-white rounded-xl border ${isSoldOut ? 'border-zinc-200 bg-zinc-50/80 opacity-80' : 'border-zinc-200/90'} p-6 shadow-[0_1px_2px_rgba(0,0,0,0.03)] flex flex-col justify-between gap-7">
             <div>
-              <h3 style="font-size: 24px; line-height: 1.3;" class="font-extrabold text-zinc-900">${item.name}</h3>
+              <div class="flex items-start justify-between gap-2">
+                <h3 style="font-size: 24px; line-height: 1.3;" class="font-extrabold ${isSoldOut ? 'text-zinc-400' : 'text-zinc-900'}">${item.name}</h3>
+                ${isSoldOut ? `
+                  <span class="shrink-0 px-2.5 py-1 rounded-md bg-red-100 text-red-700 border border-red-200 text-xs sm:text-sm font-extrabold">
+                    売り切れ
+                  </span>
+                ` : ''}
+              </div>
               ${item.priceLabel ? `
-                <span style="font-size: 15px;" class="inline-block mt-3 px-3.5 py-1.5 rounded-md bg-[#F4F4F5] text-[#52525B] font-semibold">
+                <span style="font-size: 15px;" class="inline-block mt-3 px-3.5 py-1.5 rounded-md bg-[#F4F4F5] ${isSoldOut ? 'text-zinc-400' : 'text-[#52525B]'} font-semibold">
                   ${item.priceLabel}
                 </span>
               ` : ''}
             </div>
 
-            ${qty === 0 ? `
+            ${isSoldOut ? `
+              <button
+                type="button"
+                disabled
+                style="font-size: 17px;"
+                class="w-full py-3.5 px-4 rounded-lg bg-zinc-200 text-zinc-500 font-bold inline-flex items-center justify-center cursor-not-allowed"
+              >
+                売り切れ
+              </button>
+            ` : qty === 0 ? `
               <button
                 type="button"
                 onclick="updateCart('${item.id}', 1)"
@@ -708,6 +825,7 @@
     applyView('customer');
     renderMenu();
     renderCart();
+    renderSoldOutControls();
   </script>
 </body>
 </html>
