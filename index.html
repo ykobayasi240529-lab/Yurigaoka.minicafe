@@ -303,6 +303,7 @@
     let currentView = 'customer';
     let pendingViewMode = null;
     let isKitchenUnlocked = false;
+    let isWelcomeLocked = true; // 「注文を始める」が押されるまで後ろの商品を「販売準備中」にする
     let currentCategory = 'all';
     let cart = {};
     let preparingMap = {};
@@ -314,8 +315,9 @@
     let isOnlineSync = false;
     let localOrderSeq = Number(localStorage.getItem('yurigaoka_local_seq') || '0');
 
-    // 売り切れが優先、次いで販売準備中、どちらもOFFなら販売中
+    // ウェルカム画面中はすべて「販売準備中」。それ以外は売り切れ＞販売準備中＞販売中
     function getItemDisplayState(id) {
+      if (isWelcomeLocked) return 'preparing';
       if (soldoutMap[id]) return 'soldout';
       if (preparingMap[id]) return 'preparing';
       return 'available';
@@ -326,9 +328,12 @@
     }
 
     window.startOrdering = () => {
+      isWelcomeLocked = false;
       const popup = document.getElementById('welcomePopup');
       if (popup) popup.classList.add('hidden');
       applyView('customer');
+      renderMenu();
+      renderCart();
       window.scrollTo({ top: 0, behavior: 'smooth' });
     };
 
@@ -359,9 +364,14 @@
       const err = document.getElementById('kitchenAuthError');
       if (input.value.trim() === KITCHEN_PASSWORD) {
         isKitchenUnlocked = true;
+        isWelcomeLocked = false;
+        const popup = document.getElementById('welcomePopup');
+        if (popup) popup.classList.add('hidden');
         const target = pendingViewMode || 'kitchen';
         closeKitchenAuthModal();
         applyView(target);
+        renderMenu();
+        renderCart();
       } else {
         err.classList.remove('hidden');
         input.select();
@@ -410,7 +420,7 @@
           removed = true;
         }
       });
-      if (removed) {
+      if (removed && !isWelcomeLocked) {
         showToast('注文できない商品をカートから削除しました');
       }
     }
@@ -680,6 +690,7 @@
     };
 
     window.submitOrder = async () => {
+      if (isWelcomeLocked) return;
       const entries = Object.entries(cart).filter(([id]) => isItemOrderable(id));
       if (entries.length === 0) return;
 
@@ -799,7 +810,7 @@
 
       const totalQty = entries.reduce((sum, [, qty]) => sum + qty, 0);
       totalEl.textContent = String(totalQty);
-      btn.disabled = totalQty === 0;
+      btn.disabled = isWelcomeLocked || totalQty === 0;
 
       if (entries.length === 0) {
         list.innerHTML = `
