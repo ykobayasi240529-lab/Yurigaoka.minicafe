@@ -867,14 +867,16 @@
     window.clearOrderHistory = async () => {
       if (!confirm('注文履歴をすべて削除しますか？')) return;
       historyData = [];
+      localOrderSeq = 0;
       saveLocalOrders();
       renderHistoryBadge();
       renderOrderHistoryModal();
       showToast('注文履歴をすべて削除しました');
 
-      if (isOnlineSync && historyRef) {
+      if (isOnlineSync && db) {
         try {
-          await remove(historyRef);
+          if (historyRef) await remove(historyRef);
+          if (counterRef) await set(counterRef, 0);
         } catch (err) {
           console.error(err);
         }
@@ -1288,13 +1290,6 @@
       return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
     }
 
-    function formatElapsed(ts) {
-      const diff = Math.max(0, Math.floor((Date.now() - ts) / 1000));
-      const m = Math.floor(diff / 60);
-      const s = diff % 60;
-      return `${m}:${String(s).padStart(2, '0')}`;
-    }
-
     function renderKitchen() {
       const container = document.getElementById('ordersList');
       const countEl = document.getElementById('kitchenCount');
@@ -1323,7 +1318,6 @@
                 </div>
                 <div class="text-right text-xs text-zinc-300 shrink-0">
                   <div>${formatTime(order.timestamp)}</div>
-                  <div class="font-mono text-amber-200 font-bold" data-ts="${order.timestamp}">経過 ${formatElapsed(order.timestamp)}</div>
                 </div>
               </div>
               <ul class="space-y-1.5">
@@ -1342,13 +1336,6 @@
         `;
       }).join('');
     }
-
-    setInterval(() => {
-      document.querySelectorAll('[data-ts]').forEach(el => {
-        const ts = Number(el.getAttribute('data-ts'));
-        el.textContent = `経過 ${formatElapsed(ts)}`;
-      });
-    }, 1000);
 
     applyView('customer');
     renderMenu();
