@@ -134,6 +134,38 @@
     </div>
   </div>
 
+  <!-- 店員呼び出し確認モーダル -->
+  <div id="staffCallConfirmModal" class="fixed inset-0 bg-zinc-950/60 backdrop-blur-[2px] flex items-center justify-center p-4 z-50 hidden">
+    <div class="bg-white rounded-2xl border-2 border-rose-200 shadow-2xl w-full max-w-md p-6 text-center">
+      <div class="w-12 h-12 mx-auto rounded-full bg-rose-100 text-rose-600 flex items-center justify-center mb-3">
+        <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+          <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+        </svg>
+      </div>
+      <h2 class="text-xl font-extrabold text-zinc-900">店員を呼び出しますか？</h2>
+      <p class="text-xs sm:text-sm text-zinc-500 mt-1.5">
+        厨房側の端末に呼び出し音が鳴り、店員をお呼びします。
+      </p>
+      <div class="mt-6 grid grid-cols-2 gap-3">
+        <button
+          type="button"
+          onclick="closeStaffCallConfirmModal()"
+          class="py-3 px-4 rounded-xl bg-zinc-100 hover:bg-zinc-200 text-zinc-700 font-bold text-sm sm:text-base transition cursor-pointer"
+        >
+          やめる
+        </button>
+        <button
+          type="button"
+          onclick="confirmCallStaff()"
+          class="py-3 px-4 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-extrabold text-sm sm:text-base shadow-sm transition cursor-pointer"
+        >
+          呼び出す
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- 厨房側パスワード認証モーダル -->
   <div id="kitchenAuthModal" class="fixed inset-0 bg-black/60 backdrop-blur-[1px] flex items-center justify-center p-4 z-50 hidden">
     <div class="bg-white rounded-2xl border border-zinc-200 shadow-2xl w-full max-w-sm p-6">
@@ -200,11 +232,21 @@
   <!-- サブヘッダーバー（客側表示時に表示） -->
   <div id="subBar" class="bg-white border-b border-zinc-200">
     <div class="max-w-[1440px] mx-auto px-4 sm:px-6 min-h-14 py-2 flex flex-wrap items-center justify-between gap-3">
+      <!-- 左側：店員呼び出し → 注文履歴 → チケットあり -->
       <div class="flex items-center gap-2.5 min-w-0 flex-wrap">
-        <span class="inline-flex items-center px-2.5 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200/80 text-xs font-bold shrink-0">
-          客側タブレット
-        </span>
-        <span id="ticketStatusBadge" class="hidden inline-flex items-center px-2.5 py-0.5 rounded text-xs font-bold shrink-0"></span>
+        <button
+          type="button"
+          onclick="openStaffCallConfirmModal()"
+          id="callStaffBtn"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 active:scale-[0.99] text-white text-xs sm:text-sm font-bold shadow-xs transition cursor-pointer shrink-0"
+        >
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+            <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+          </svg>
+          <span>店員呼び出し</span>
+        </button>
+
         <button
           type="button"
           onclick="openOrderHistoryModal()"
@@ -217,18 +259,8 @@
           <span>注文履歴</span>
           <span id="historyBadgeCount" class="px-1.5 py-0.2 rounded-full bg-zinc-800 text-white text-xs tabular-nums">0</span>
         </button>
-        <button
-          type="button"
-          onclick="callStaff()"
-          id="callStaffBtn"
-          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 active:scale-[0.99] text-white text-xs sm:text-sm font-bold shadow-xs transition cursor-pointer shrink-0"
-        >
-          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
-            <path d="M13.73 21a2 2 0 0 1-3.46 0" />
-          </svg>
-          <span>店員呼び出し</span>
-        </button>
+
+        <span id="ticketStatusBadge" class="hidden inline-flex items-center px-2.5 py-0.5 rounded text-xs font-bold shrink-0"></span>
       </div>
 
       <!-- カテゴリフィルター -->
@@ -688,7 +720,17 @@
       isOnlineSync = false;
     }
 
-    window.callStaff = async () => {
+    window.openStaffCallConfirmModal = () => {
+      if (isWelcomeLocked) return;
+      document.getElementById('staffCallConfirmModal').classList.remove('hidden');
+    };
+
+    window.closeStaffCallConfirmModal = () => {
+      document.getElementById('staffCallConfirmModal').classList.add('hidden');
+    };
+
+    window.confirmCallStaff = async () => {
+      closeStaffCallConfirmModal();
       if (isWelcomeLocked) return;
       const ticketLabel = hasTicket === true ? 'チケットあり' : hasTicket === false ? 'チケットなし' : '未選択';
       const callPayload = {
