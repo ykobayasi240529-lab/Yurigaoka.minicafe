@@ -237,14 +237,24 @@
         </div>
       </div>
 
-      <!-- カートフッター（ご注文数・確定ボタン） -->
+      <!-- カートフッター（ご注文数・合計金額・確定ボタン） -->
       <div class="p-5 border-t border-zinc-100 bg-white space-y-3.5">
-        <div class="flex items-baseline justify-between">
-          <span class="text-xs font-medium text-zinc-500">ご注文数</span>
-          <div class="text-right">
-            <span class="text-xs font-bold text-zinc-800 mr-1">合計</span>
-            <span id="cartTotalCount" class="text-xl font-extrabold text-zinc-900 tabular-nums">0</span>
-            <span class="text-xs font-bold text-zinc-800 ml-0.5">点</span>
+        <div class="space-y-1.5">
+          <div class="flex items-baseline justify-between">
+            <span class="text-xs font-medium text-zinc-500">ご注文数</span>
+            <div class="text-right">
+              <span class="text-xs font-bold text-zinc-800 mr-1">合計</span>
+              <span id="cartTotalCount" class="text-xl font-extrabold text-zinc-900 tabular-nums">0</span>
+              <span class="text-xs font-bold text-zinc-800 ml-0.5">点</span>
+            </div>
+          </div>
+
+          <div id="cartTotalPriceRow" class="hidden flex items-baseline justify-between pt-1 border-t border-zinc-100">
+            <span class="text-xs font-bold text-zinc-700">合計金額</span>
+            <div class="text-right">
+              <span id="cartTotalPrice" class="text-xl font-extrabold text-amber-600 tabular-nums">0</span>
+              <span class="text-xs font-bold text-amber-600 ml-0.5">円</span>
+            </div>
           </div>
         </div>
 
@@ -326,13 +336,13 @@
 
     const KITCHEN_PASSWORD = '0422';
     const MENU_ITEMS = [
-      { id: 'f1', category: 'food', name: 'フランクフルト', priceNoTicket: '10円' },
-      { id: 'd1', category: 'drink', name: '水', priceNoTicket: '' },
-      { id: 'd2', category: 'drink', name: 'カルピス', priceNoTicket: '10円' },
-      { id: 'd5', category: 'drink', name: 'カルピス(ぶどう味)', priceNoTicket: '10円' },
-      { id: 'd3', category: 'drink', name: 'ソーダ', priceNoTicket: '10円' },
-      { id: 'd6', category: 'drink', name: 'リンゴジュース', priceNoTicket: '10円' },
-      { id: 'd4', category: 'drink', name: 'コーンスープ', priceNoTicket: '10円' }
+      { id: 'f1', category: 'food', name: 'フランクフルト', unitPriceNoTicket: 10 },
+      { id: 'd1', category: 'drink', name: '水', unitPriceNoTicket: 0 },
+      { id: 'd2', category: 'drink', name: 'カルピス', unitPriceNoTicket: 10 },
+      { id: 'd5', category: 'drink', name: 'カルピス(ぶどう味)', unitPriceNoTicket: 10 },
+      { id: 'd3', category: 'drink', name: 'ソーダ', unitPriceNoTicket: 10 },
+      { id: 'd6', category: 'drink', name: 'リンゴジュース', unitPriceNoTicket: 10 },
+      { id: 'd4', category: 'drink', name: 'コーンスープ', unitPriceNoTicket: 10 }
     ];
 
     let currentView = 'customer';
@@ -363,11 +373,21 @@
       return getItemDisplayState(id) === 'available';
     }
 
-    // チケット有無に応じた価格ラベル
-    function getPriceLabel(item) {
+    // チケット有無に応じたメニューカード上の価格表記
+    function getMenuPriceLabel(item) {
       if (hasTicket === true) return '';
-      if (hasTicket === false) return item.priceNoTicket || '';
+      if (hasTicket === false && item.unitPriceNoTicket > 0) {
+        return `チケット無しの場合：${item.unitPriceNoTicket}円`;
+      }
       return '';
+    }
+
+    // チケット有無に応じたカート内の単価（0なら表示しない）
+    function getCartUnitPrice(item) {
+      if (hasTicket === false && item.unitPriceNoTicket > 0) {
+        return item.unitPriceNoTicket;
+      }
+      return 0;
     }
 
     function updateTicketStatusBadge() {
@@ -842,7 +862,7 @@
         const qty = cart[item.id] || 0;
         const status = getItemDisplayState(item.id);
         const isUnavailable = status !== 'available';
-        const priceLabel = getPriceLabel(item);
+        const priceLabel = getMenuPriceLabel(item);
 
         const badgeHtml = status === 'preparing'
           ? `<span class="shrink-0 px-2.5 py-1 rounded-md bg-amber-100 text-amber-800 border border-amber-200 text-xs sm:text-sm font-extrabold">販売準備中</span>`
@@ -880,12 +900,26 @@
     function renderCart() {
       const list = document.getElementById('cartList');
       const totalEl = document.getElementById('cartTotalCount');
+      const totalPriceRow = document.getElementById('cartTotalPriceRow');
+      const totalPriceEl = document.getElementById('cartTotalPrice');
       const btn = document.getElementById('submitBtn');
       const entries = Object.entries(cart);
 
       const totalQty = entries.reduce((sum, [, qty]) => sum + qty, 0);
       totalEl.textContent = String(totalQty);
       btn.disabled = isWelcomeLocked || totalQty === 0;
+
+      if (hasTicket === false) {
+        const totalYen = entries.reduce((sum, [id, qty]) => {
+          const item = MENU_ITEMS.find(m => m.id === id);
+          return sum + (item ? getCartUnitPrice(item) * qty : 0);
+        }, 0);
+        totalPriceRow.classList.remove('hidden');
+        totalPriceEl.textContent = String(totalYen);
+      } else {
+        totalPriceRow.classList.add('hidden');
+        totalPriceEl.textContent = '0';
+      }
 
       if (entries.length === 0) {
         list.innerHTML = `
@@ -905,10 +939,14 @@
         <div class="space-y-4 self-start w-full">
           ${entries.map(([id, qty]) => {
             const item = MENU_ITEMS.find(m => m.id === id);
+            const unitPrice = getCartUnitPrice(item);
             return `
               <div class="flex items-center justify-between gap-4 px-5 py-5 rounded-xl bg-zinc-50 border border-zinc-200/90 shadow-xs">
                 <div class="min-w-0">
                   <div style="font-size: 21px; line-height: 1.3;" class="font-extrabold text-zinc-900 truncate">${item.name}</div>
+                  ${unitPrice > 0 ? `
+                    <div class="mt-1 text-sm font-bold text-amber-700">${unitPrice}円</div>
+                  ` : ''}
                 </div>
                 <div class="flex items-center gap-2.5 shrink-0">
                   <button type="button" onclick="updateCart('${id}', -1)" class="w-10 h-10 rounded-lg bg-white border border-zinc-300 text-zinc-800 font-bold text-xl flex items-center justify-center hover:bg-zinc-100 cursor-pointer">−</button>
@@ -949,14 +987,14 @@
 
       container.innerHTML = ordersData.map(order => {
         const ticketBadge = order.hasTicket === true
-          ? `<span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 text-xs font-extrabold">チケットあり</span>`
-          : `<span class="px-2 py-0.5 rounded bg-orange-500/20 text-orange-300 border border-orange-500/40 text-xs font-extrabold">チケットなし</span>`;
+          ? `<span class="px-2.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 text-xs font-extrabold">チケットあり</span>`
+          : `<span class="px-2.5 py-0.5 rounded bg-orange-500/20 text-orange-300 border border-orange-500/40 text-xs font-extrabold">チケットなし</span>`;
 
         return `
           <div class="bg-zinc-800 rounded-xl p-4 border border-zinc-700 flex flex-col justify-between gap-3">
             <div>
               <div class="flex items-center justify-between border-b border-zinc-700 pb-2 mb-3 gap-2">
-                <div class="flex items-center gap-2 min-w-0">
+                <div class="flex items-center gap-2 min-w-0 flex-wrap">
                   <span class="text-lg font-black text-amber-400 tabular-nums">#${order.orderNumber}</span>
                   ${ticketBadge}
                 </div>
