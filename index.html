@@ -173,17 +173,62 @@
     </div>
   </div>
 
+  <!-- 客側：注文履歴モーダル -->
+  <div id="orderHistoryModal" class="fixed inset-0 bg-zinc-950/60 backdrop-blur-[2px] flex items-center justify-center p-4 z-50 hidden">
+    <div class="bg-white rounded-2xl border border-zinc-200 shadow-2xl w-full max-w-2xl max-h-[85vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-4 border-b border-zinc-200 flex items-center justify-between gap-3">
+        <div>
+          <h2 class="text-lg font-extrabold text-zinc-900">注文履歴・提供状況</h2>
+          <p class="text-xs text-zinc-500 mt-0.5">
+            <span class="inline-block w-2 h-2 rounded-full bg-emerald-500 mr-1"></span>提供済み（届いています）
+            <span class="inline-block w-2 h-2 rounded-full bg-amber-500 ml-3 mr-1"></span>調理中（まだ届いていません）
+          </p>
+        </div>
+        <button
+          type="button"
+          onclick="closeOrderHistoryModal()"
+          class="px-3.5 py-1.5 rounded-lg bg-zinc-100 hover:bg-zinc-200 text-zinc-800 font-bold text-sm transition cursor-pointer"
+        >
+          閉じる
+        </button>
+      </div>
+
+      <div id="orderHistoryList" class="p-5 overflow-y-auto space-y-3.5 flex-1 bg-zinc-50/70"></div>
+    </div>
+  </div>
+
   <!-- サブヘッダーバー（客側表示時に表示） -->
   <div id="subBar" class="bg-white border-b border-zinc-200">
-    <div class="max-w-[1440px] mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
-      <div class="flex items-center gap-2.5 min-w-0">
+    <div class="max-w-[1440px] mx-auto px-4 sm:px-6 min-h-14 py-2 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 min-w-0 flex-wrap">
         <span class="inline-flex items-center px-2.5 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200/80 text-xs font-bold shrink-0">
           客側タブレット
         </span>
         <span id="ticketStatusBadge" class="hidden inline-flex items-center px-2.5 py-0.5 rounded text-xs font-bold shrink-0"></span>
-        <p class="text-xs sm:text-sm text-zinc-500 truncate">
-          商品を選んで注文確定を押してください
-        </p>
+        <button
+          type="button"
+          onclick="openOrderHistoryModal()"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-zinc-100 hover:bg-zinc-200 text-zinc-800 border border-zinc-300/80 text-xs sm:text-sm font-bold transition cursor-pointer shrink-0"
+        >
+          <svg class="w-4 h-4 text-zinc-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 8v4l3 3" />
+            <circle cx="12" cy="12" r="9" />
+          </svg>
+          <span>注文履歴</span>
+          <span id="historyBadgeCount" class="px-1.5 py-0.2 rounded-full bg-zinc-800 text-white text-xs tabular-nums">0</span>
+        </button>
+        <button
+          type="button"
+          onclick="callStaff()"
+          id="callStaffBtn"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 active:scale-[0.99] text-white text-xs sm:text-sm font-bold shadow-xs transition cursor-pointer shrink-0"
+        >
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+            <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+          </svg>
+          <span>店員呼び出し</span>
+        </button>
       </div>
 
       <!-- カテゴリフィルター -->
@@ -276,14 +321,41 @@
 
     <!-- 厨房モニター画面 -->
     <section id="kitchenPanel" class="hidden lg:col-span-12 bg-zinc-900 rounded-xl border border-zinc-800 overflow-hidden">
-      <div class="px-5 py-3.5 border-b border-zinc-800 flex items-center justify-between">
+      <div class="px-5 py-3.5 border-b border-zinc-800 flex items-center justify-between gap-2 flex-wrap">
         <div class="flex items-center gap-2.5">
           <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
           <h2 class="font-bold text-sm sm:text-base text-white">厨房モニター</h2>
         </div>
-        <span id="kitchenCount" class="px-3 py-0.5 rounded-full bg-amber-400 text-zinc-950 text-xs font-bold tabular-nums">
-          残り注文 0件
-        </span>
+        <div class="flex items-center gap-2">
+          <button
+            type="button"
+            onclick="clearOrderHistory()"
+            class="px-3 py-1 rounded-lg bg-red-600/90 hover:bg-red-500 text-white text-xs font-bold transition cursor-pointer"
+          >
+            注文履歴をすべて削除
+          </button>
+          <span id="kitchenCount" class="px-3 py-0.5 rounded-full bg-amber-400 text-zinc-950 text-xs font-bold tabular-nums">
+            残り注文 0件
+          </span>
+        </div>
+      </div>
+
+      <!-- 店員呼び出し通知バナー（厨房側） -->
+      <div id="staffCallBanner" class="hidden px-5 py-3.5 bg-rose-600 text-white border-b border-rose-400 flex items-center justify-between gap-3 animate-pulse">
+        <div class="flex items-center gap-2.5 font-extrabold text-sm sm:text-base">
+          <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+            <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+          </svg>
+          <span id="staffCallText">客側端末から店員呼び出しがありました！</span>
+        </div>
+        <button
+          type="button"
+          onclick="dismissStaffCall()"
+          class="px-3.5 py-1.5 rounded-lg bg-white text-rose-700 hover:bg-rose-50 font-extrabold text-xs sm:text-sm shrink-0 transition cursor-pointer"
+        >
+          確認・停止
+        </button>
       </div>
 
       <!-- 販売準備中・売り切れをそれぞれ分けた管理枠 -->
@@ -328,7 +400,7 @@
   <!-- Firebase SDK (別端末リアルタイム同期用 + ローカルフォールバック) -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-    import { getDatabase, ref, push, onValue, remove, runTransaction, set } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+    import { getDatabase, ref, push, onValue, remove, runTransaction, set, update } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
     const firebaseConfig = {
       databaseURL: "https://yurigaoka-fastival-default-rtdb.firebaseio.com"
@@ -348,8 +420,8 @@
     let currentView = 'customer';
     let pendingViewMode = null;
     let isKitchenUnlocked = false;
-    let isWelcomeLocked = true; // ウェルカム・チケット選択中は後ろの商品を「販売準備中」にする
-    let hasTicket = null; // true: 持っている / false: 持っていない / null: 未選択
+    let isWelcomeLocked = true;
+    let hasTicket = null;
     let currentCategory = 'all';
     let cart = {};
     let preparingMap = {};
@@ -357,11 +429,13 @@
     let soundEnabled = true;
     let knownOrderKeys = new Set();
     let isFirstLoad = true;
+    let isFirstCallLoad = true;
     let ordersData = [];
+    let historyData = [];
+    let activeStaffCall = null;
     let isOnlineSync = false;
     let localOrderSeq = Number(localStorage.getItem('yurigaoka_local_seq') || '0');
 
-    // ウェルカム・チケット確認画面中はすべて「販売準備中」。それ以外は売り切れ＞販売準備中＞販売中
     function getItemDisplayState(id) {
       if (isWelcomeLocked) return 'preparing';
       if (soldoutMap[id]) return 'soldout';
@@ -373,7 +447,6 @@
       return getItemDisplayState(id) === 'available';
     }
 
-    // チケット有無に応じたメニューカード上の価格表記
     function getMenuPriceLabel(item) {
       if (hasTicket === true) return '';
       if (hasTicket === false && item.unitPriceNoTicket > 0) {
@@ -382,7 +455,6 @@
       return '';
     }
 
-    // チケット有無に応じたカート内の単価（0なら表示しない）
     function getCartUnitPrice(item) {
       if (hasTicket === false && item.unitPriceNoTicket > 0) {
         return item.unitPriceNoTicket;
@@ -404,7 +476,6 @@
       }
     }
 
-    // 「注文を始める」押下 → チケット確認ポップアップを表示
     window.openTicketPopup = () => {
       const welcome = document.getElementById('welcomePopup');
       const ticket = document.getElementById('ticketPopup');
@@ -412,7 +483,6 @@
       if (ticket) ticket.classList.remove('hidden');
     };
 
-    // チケット選択 → 注文画面へ進む
     window.selectTicket = (ownsTicket) => {
       hasTicket = !!ownsTicket;
       isWelcomeLocked = false;
@@ -462,6 +532,7 @@
         applyView(target);
         renderMenu();
         renderCart();
+        renderKitchen();
       } else {
         err.classList.remove('hidden');
         input.select();
@@ -473,15 +544,26 @@
         const raw = localStorage.getItem('yurigaoka_local_orders');
         const list = raw ? JSON.parse(raw) : [];
         ordersData = Array.isArray(list) ? list.sort((a, b) => a.timestamp - b.timestamp) : [];
-        renderKitchen();
       } catch (e) {
         ordersData = [];
-        renderKitchen();
+      }
+      try {
+        const hRaw = localStorage.getItem('yurigaoka_local_history');
+        const hList = hRaw ? JSON.parse(hRaw) : [];
+        historyData = Array.isArray(hList) ? hList.sort((a, b) => a.timestamp - b.timestamp) : [];
+      } catch (e) {
+        historyData = [];
+      }
+      renderKitchen();
+      renderHistoryBadge();
+      if (!document.getElementById('orderHistoryModal').classList.contains('hidden')) {
+        renderOrderHistoryModal();
       }
     }
 
     function saveLocalOrders() {
       localStorage.setItem('yurigaoka_local_orders', JSON.stringify(ordersData));
+      localStorage.setItem('yurigaoka_local_history', JSON.stringify(historyData));
       localStorage.setItem('yurigaoka_local_seq', String(localOrderSeq));
     }
 
@@ -515,22 +597,26 @@
       }
     }
 
-    loadLocalOrders();
     loadLocalFlags();
+    loadLocalOrders();
 
     let db = null;
     let ordersRef = null;
+    let historyRef = null;
     let counterRef = null;
     let preparingRef = null;
     let soldoutRef = null;
+    let staffCallRef = null;
 
     try {
       const app = initializeApp(firebaseConfig);
       db = getDatabase(app);
       ordersRef = ref(db, 'orders');
+      historyRef = ref(db, 'orderHistory');
       counterRef = ref(db, 'orderCounter');
       preparingRef = ref(db, 'preparing');
       soldoutRef = ref(db, 'soldOut');
+      staffCallRef = ref(db, 'staffCall');
 
       onValue(ordersRef, (snapshot) => {
         isOnlineSync = true;
@@ -548,10 +634,37 @@
         isFirstLoad = false;
 
         ordersData = entries;
+        saveLocalOrders();
         renderKitchen();
       }, () => {
         isOnlineSync = false;
         loadLocalOrders();
+      });
+
+      onValue(historyRef, (snapshot) => {
+        isOnlineSync = true;
+        const val = snapshot.val() || {};
+        const entries = Object.entries(val).map(([key, data]) => ({ key, ...data }));
+        entries.sort((a, b) => b.timestamp - a.timestamp);
+        historyData = entries;
+        saveLocalOrders();
+        renderHistoryBadge();
+        if (!document.getElementById('orderHistoryModal').classList.contains('hidden')) {
+          renderOrderHistoryModal();
+        }
+      });
+
+      onValue(staffCallRef, (snapshot) => {
+        isOnlineSync = true;
+        const val = snapshot.val();
+        const prevActive = activeStaffCall && activeStaffCall.active;
+        activeStaffCall = (val && val.active) ? val : null;
+
+        if (!isFirstCallLoad && activeStaffCall && !prevActive && soundEnabled) {
+          playStaffCallSound();
+        }
+        isFirstCallLoad = false;
+        renderStaffCallBanner();
       });
 
       onValue(preparingRef, (snapshot) => {
@@ -574,6 +687,157 @@
     } catch (e) {
       isOnlineSync = false;
     }
+
+    window.callStaff = async () => {
+      if (isWelcomeLocked) return;
+      const ticketLabel = hasTicket === true ? 'チケットあり' : hasTicket === false ? 'チケットなし' : '未選択';
+      const callPayload = {
+        active: true,
+        ticketLabel,
+        calledAt: Date.now()
+      };
+
+      activeStaffCall = callPayload;
+      renderStaffCallBanner();
+      showToast('店員を呼び出しました');
+
+      if (soundEnabled && (currentView === 'kitchen' || currentView === 'split')) {
+        playStaffCallSound();
+      }
+
+      if (isOnlineSync && staffCallRef) {
+        try {
+          await set(staffCallRef, callPayload);
+        } catch (err) {
+          console.error(err);
+        }
+      }
+    };
+
+    window.dismissStaffCall = async () => {
+      activeStaffCall = null;
+      renderStaffCallBanner();
+      if (isOnlineSync && staffCallRef) {
+        try {
+          await set(staffCallRef, { active: false, dismissedAt: Date.now() });
+        } catch (err) {
+          console.error(err);
+        }
+      }
+    };
+
+    function renderStaffCallBanner() {
+      const banner = document.getElementById('staffCallBanner');
+      const textEl = document.getElementById('staffCallText');
+      if (!banner || !textEl) return;
+
+      if (activeStaffCall && activeStaffCall.active) {
+        const timeStr = activeStaffCall.calledAt ? formatTime(activeStaffCall.calledAt) : '';
+        textEl.textContent = `店員呼び出し中（${activeStaffCall.ticketLabel || ''}・${timeStr}）`;
+        banner.classList.remove('hidden');
+      } else {
+        banner.classList.add('hidden');
+      }
+    }
+
+    function playStaffCallSound() {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const notes = [1046.5, 1318.5, 1046.5, 1318.5];
+        notes.forEach((freq, idx) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'triangle';
+          const start = ctx.currentTime + idx * 0.16;
+          osc.frequency.setValueAtTime(freq, start);
+          gain.gain.setValueAtTime(0.22, start);
+          gain.gain.exponentialRampToValueAtTime(0.001, start + 0.15);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(start);
+          osc.stop(start + 0.15);
+        });
+      } catch (e) {}
+    }
+
+    window.openOrderHistoryModal = () => {
+      renderOrderHistoryModal();
+      document.getElementById('orderHistoryModal').classList.remove('hidden');
+    };
+
+    window.closeOrderHistoryModal = () => {
+      document.getElementById('orderHistoryModal').classList.add('hidden');
+    };
+
+    function renderHistoryBadge() {
+      const badge = document.getElementById('historyBadgeCount');
+      if (badge) {
+        badge.textContent = String(historyData.length);
+      }
+    }
+
+    function renderOrderHistoryModal() {
+      const container = document.getElementById('orderHistoryList');
+      if (!container) return;
+
+      if (!historyData || historyData.length === 0) {
+        container.innerHTML = `
+          <div class="text-center py-12 text-zinc-400 text-sm font-medium">
+            注文履歴はありません
+          </div>
+        `;
+        return;
+      }
+
+      const sorted = [...historyData].sort((a, b) => b.timestamp - a.timestamp);
+
+      container.innerHTML = sorted.map(order => {
+        const allDelivered = !!order.delivered;
+        const statusBadge = allDelivered
+          ? `<span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-extrabold">提供済み（届いています）</span>`
+          : `<span class="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200 text-xs font-extrabold">調理中（まだ届いていません）</span>`;
+
+        return `
+          <div class="bg-white rounded-xl border ${allDelivered ? 'border-emerald-200' : 'border-amber-300'} p-4 shadow-xs">
+            <div class="flex items-center justify-between gap-2 pb-2.5 mb-2.5 border-b border-zinc-100 flex-wrap">
+              <div class="flex items-center gap-2">
+                <span class="text-base font-black text-zinc-900 tabular-nums">#${order.orderNumber}</span>
+                <span class="text-xs text-zinc-500 font-medium">${formatTime(order.timestamp)}</span>
+              </div>
+              ${statusBadge}
+            </div>
+            <ul class="space-y-1.5">
+              ${(order.items || []).map(it => `
+                <li class="flex items-center justify-between gap-2 text-sm font-bold">
+                  <span class="text-zinc-800">${it.name} <span class="text-zinc-500">× ${it.qty}</span></span>
+                  ${allDelivered
+                    ? `<span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 text-xs font-extrabold shrink-0">届きました</span>`
+                    : `<span class="px-2 py-0.5 rounded bg-amber-50 text-amber-700 text-xs font-extrabold shrink-0">未提供</span>`
+                  }
+                </li>
+              `).join('')}
+            </ul>
+          </div>
+        `;
+      }).join('');
+    }
+
+    window.clearOrderHistory = async () => {
+      if (!confirm('注文履歴をすべて削除しますか？')) return;
+      historyData = [];
+      saveLocalOrders();
+      renderHistoryBadge();
+      renderOrderHistoryModal();
+      showToast('注文履歴をすべて削除しました');
+
+      if (isOnlineSync && historyRef) {
+        try {
+          await remove(historyRef);
+        } catch (err) {
+          console.error(err);
+        }
+      }
+    };
 
     window.togglePreparing = async (id) => {
       const nextState = !preparingMap[id];
@@ -795,17 +1059,20 @@
       const orderPayload = {
         hasTicket: hasTicket === true,
         items,
-        timestamp: Date.now()
+        timestamp: Date.now(),
+        delivered: false
       };
 
       try {
-        if (isOnlineSync && counterRef && ordersRef) {
+        if (isOnlineSync && counterRef && ordersRef && historyRef) {
           const tx = await runTransaction(counterRef, (curr) => (curr || 0) + 1);
           const orderNumber = tx.snapshot.val();
-          await push(ordersRef, {
-            orderNumber,
-            ...orderPayload
-          });
+          const newOrderRef = push(ordersRef);
+          const recordKey = newOrderRef.key;
+          const fullOrder = { orderNumber, ...orderPayload };
+          await set(newOrderRef, fullOrder);
+          await set(ref(db, `orderHistory/${recordKey}`), fullOrder);
+
           cart = {};
           renderMenu();
           renderCart();
@@ -816,16 +1083,19 @@
       } catch (err) {
         localOrderSeq += 1;
         const key = `local_${Date.now()}_${localOrderSeq}`;
-        ordersData.push({
+        const fullOrder = {
           key,
           orderNumber: localOrderSeq,
           ...orderPayload
-        });
+        };
+        ordersData.push(fullOrder);
+        historyData.unshift(fullOrder);
         saveLocalOrders();
         cart = {};
         renderMenu();
         renderCart();
         renderKitchen();
+        renderHistoryBadge();
         if (soundEnabled && currentView !== 'customer') {
           playChime();
         }
@@ -837,12 +1107,21 @@
       try {
         if (isOnlineSync && db && String(key).indexOf('local_') !== 0) {
           await remove(ref(db, `orders/${key}`));
+          await update(ref(db, `orderHistory/${key}`), {
+            delivered: true,
+            deliveredAt: Date.now()
+          });
           return;
         }
       } catch (err) {}
       ordersData = ordersData.filter(o => o.key !== key);
+      historyData = historyData.map(h => h.key === key ? { ...h, delivered: true, deliveredAt: Date.now() } : h);
       saveLocalOrders();
       renderKitchen();
+      renderHistoryBadge();
+      if (!document.getElementById('orderHistoryModal').classList.contains('hidden')) {
+        renderOrderHistoryModal();
+      }
     };
 
     function showToast(msg) {
@@ -1033,6 +1312,8 @@
     renderMenu();
     renderCart();
     renderStatusBoxes();
+    renderHistoryBadge();
+    renderStaffCallBanner();
   </script>
 </body>
 </html>
