@@ -63,38 +63,37 @@
     </div>
   </header>
 
-  <!-- サイトオープン時の大きな案内ポップアップ（上部に表示・バツボタンで消去可能） -->
-  <div id="welcomePopup" class="fixed top-16 left-1/2 -translate-x-1/2 w-[92%] max-w-2xl bg-white border-2 border-amber-400 rounded-2xl shadow-2xl p-5 sm:p-6 z-40">
-    <div class="flex items-start justify-between gap-4">
-      <div class="flex items-center gap-3.5">
-        <div class="w-11 h-11 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center shrink-0">
-          <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M17 8h1a4 4 0 1 1 0 8h-1" />
-            <path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z" />
-            <line x1="6" y1="2" x2="6" y2="4" />
-            <line x1="10" y1="2" x2="10" y2="4" />
-            <line x1="14" y1="2" x2="14" y2="4" />
-          </svg>
-        </div>
-        <div>
-          <span class="inline-block px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200 text-xs font-bold mb-1">
-            ゆりが丘祭り ミニカフェ
-          </span>
-          <p class="text-xl sm:text-2xl font-extrabold text-zinc-900 leading-snug">
-            注文はこちらからお願いします
-          </p>
-        </div>
+  <!-- サイトオープン時のウェルカム画面（注文を始めるボタンで注文画面へ） -->
+  <div id="welcomePopup" class="fixed inset-0 bg-zinc-950/60 backdrop-blur-[2px] flex items-center justify-center p-4 z-40">
+    <div class="w-full max-w-xl bg-white border-2 border-amber-400 rounded-2xl shadow-2xl p-6 sm:p-8 text-center">
+      <div class="w-14 h-14 mx-auto rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center mb-4">
+        <svg class="w-8 h-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M17 8h1a4 4 0 1 1 0 8h-1" />
+          <path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z" />
+          <line x1="6" y1="2" x2="6" y2="4" />
+          <line x1="10" y1="2" x2="10" y2="4" />
+          <line x1="14" y1="2" x2="14" y2="4" />
+        </svg>
       </div>
+
+      <span class="inline-block px-3 py-1 rounded-full bg-amber-50 text-amber-700 border border-amber-200 text-xs sm:text-sm font-bold mb-3">
+        ゆりが丘祭り ミニカフェ
+      </span>
+
+      <p class="text-xl sm:text-2xl font-extrabold text-zinc-900 leading-relaxed">
+        いらっしゃいませ！<br />
+        本日はご来場いただきありがとうございます。
+      </p>
 
       <button
         type="button"
-        onclick="closeWelcomePopup()"
-        aria-label="ポップアップを閉じる"
-        class="w-10 h-10 rounded-xl bg-zinc-100 hover:bg-zinc-200 text-zinc-600 hover:text-zinc-900 flex items-center justify-center shrink-0 transition cursor-pointer"
+        onclick="startOrdering()"
+        class="mt-6 w-full sm:w-auto min-w-[240px] py-4 px-8 rounded-xl bg-[#F59E0B] hover:bg-[#D97706] active:scale-[0.99] text-white font-extrabold text-lg sm:text-xl shadow-md transition cursor-pointer inline-flex items-center justify-center gap-2"
       >
+        <span>注文を始める</span>
         <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-          <line x1="18" y1="6" x2="6" y2="18" />
-          <line x1="6" y1="6" x2="18" y2="18" />
+          <line x1="5" y1="12" x2="19" y2="12" />
+          <polyline points="12 5 19 12 12 19" />
         </svg>
       </button>
     </div>
@@ -324,9 +323,11 @@
       return getItemDisplayState(id) === 'available';
     }
 
-    window.closeWelcomePopup = () => {
+    window.startOrdering = () => {
       const popup = document.getElementById('welcomePopup');
       if (popup) popup.classList.add('hidden');
+      applyView('customer');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     };
 
     function openKitchenAuthModal(targetMode) {
