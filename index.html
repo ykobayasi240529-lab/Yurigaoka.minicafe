@@ -446,7 +446,7 @@
       { id: 'd5', category: 'drink', name: 'カルピス(ぶどう味)', unitPriceNoTicket: 10 },
       { id: 'd3', category: 'drink', name: 'ソーダ', unitPriceNoTicket: 10 },
       { id: 'd6', category: 'drink', name: 'リンゴジュース', unitPriceNoTicket: 10 },
-      { id: 'd4', category: 'drink', name: 'コーンスープ', unitPriceNoTicket: 10 },
+      { id: 'd4', category: 'drink', name: 'コーンスープ', unitPriceNoTicket: 10, forcedStatus: 'suspended' },
       { id: 'd7', category: 'drink', name: 'マンゴーブレンド', unitPriceNoTicket: 10 },
       { id: 'd8', category: 'drink', name: 'グレープフルーツジュース', unitPriceNoTicket: 10 },
       { id: 'd9', category: 'drink', name: '炭酸水(無糖)', unitPriceNoTicket: 10 }
@@ -472,6 +472,8 @@
     let localOrderSeq = Number(localStorage.getItem('yurigaoka_local_seq') || '0');
 
     function getItemDisplayState(id) {
+      const menuItem = MENU_ITEMS.find(m => m.id === id);
+      if (menuItem && menuItem.forcedStatus === 'suspended') return 'suspended';
       if (isWelcomeLocked) return 'preparing';
       if (soldoutMap[id]) return 'soldout';
       if (preparingMap[id]) return 'preparing';
@@ -1190,19 +1192,23 @@
         const isUnavailable = status !== 'available';
         const priceLabel = getMenuPriceLabel(item);
 
-        const badgeHtml = status === 'preparing'
-          ? `<span class="shrink-0 px-2.5 py-1 rounded-md bg-amber-100 text-amber-800 border border-amber-200 text-xs sm:text-sm font-extrabold">販売準備中</span>`
-          : status === 'soldout'
-            ? `<span class="shrink-0 px-2.5 py-1 rounded-md bg-red-100 text-red-700 border border-red-200 text-xs sm:text-sm font-extrabold">売り切れ</span>`
-            : '';
+        const badgeHtml = status === 'suspended'
+          ? `<span class="shrink-0 px-2.5 py-1 rounded-md bg-zinc-200 text-zinc-700 border border-zinc-300 text-xs sm:text-sm font-extrabold">販売停止中</span>`
+          : status === 'preparing'
+            ? `<span class="shrink-0 px-2.5 py-1 rounded-md bg-amber-100 text-amber-800 border border-amber-200 text-xs sm:text-sm font-extrabold">販売準備中</span>`
+            : status === 'soldout'
+              ? `<span class="shrink-0 px-2.5 py-1 rounded-md bg-red-100 text-red-700 border border-red-200 text-xs sm:text-sm font-extrabold">売り切れ</span>`
+              : '';
 
-        const actionHtml = status === 'preparing'
-          ? `<button type="button" disabled style="font-size: 17px;" class="w-full py-3.5 px-4 rounded-lg bg-amber-100 text-amber-800 border border-amber-200 font-bold inline-flex items-center justify-center cursor-not-allowed">販売準備中</button>`
-          : status === 'soldout'
-            ? `<button type="button" disabled style="font-size: 17px;" class="w-full py-3.5 px-4 rounded-lg bg-zinc-200 text-zinc-500 font-bold inline-flex items-center justify-center cursor-not-allowed">売り切れ</button>`
-            : qty === 0
-              ? `<button type="button" onclick="updateCart('${item.id}', 1)" style="font-size: 17px;" class="w-full py-3.5 px-4 rounded-lg bg-[#F59E0B] hover:bg-[#D97706] active:scale-[0.99] text-white font-bold inline-flex items-center justify-center gap-2 transition cursor-pointer"><span class="text-xl leading-none font-bold">+</span><span>カートに追加</span></button>`
-              : `<div class="w-full py-1.5 px-2.5 rounded-lg bg-amber-50 border border-amber-200 flex items-center justify-between"><button type="button" onclick="updateCart('${item.id}', -1)" class="w-10 h-10 rounded-md bg-white hover:bg-zinc-100 text-zinc-800 font-bold text-xl border border-zinc-200 flex items-center justify-center transition cursor-pointer">−</button><span style="font-size: 17px;" class="font-extrabold text-zinc-900 tabular-nums">${qty} 点追加中</span><button type="button" onclick="updateCart('${item.id}', 1)" class="w-10 h-10 rounded-md bg-[#F59E0B] hover:bg-[#D97706] text-white font-bold text-xl flex items-center justify-center transition cursor-pointer">+</button></div>`;
+        const actionHtml = status === 'suspended'
+          ? `<button type="button" disabled style="font-size: 17px;" class="w-full py-3.5 px-4 rounded-lg bg-zinc-200 text-zinc-600 border border-zinc-300 font-bold inline-flex items-center justify-center cursor-not-allowed">販売停止中</button>`
+          : status === 'preparing'
+            ? `<button type="button" disabled style="font-size: 17px;" class="w-full py-3.5 px-4 rounded-lg bg-amber-100 text-amber-800 border border-amber-200 font-bold inline-flex items-center justify-center cursor-not-allowed">販売準備中</button>`
+            : status === 'soldout'
+              ? `<button type="button" disabled style="font-size: 17px;" class="w-full py-3.5 px-4 rounded-lg bg-zinc-200 text-zinc-500 font-bold inline-flex items-center justify-center cursor-not-allowed">売り切れ</button>`
+              : qty === 0
+                ? `<button type="button" onclick="updateCart('${item.id}', 1)" style="font-size: 17px;" class="w-full py-3.5 px-4 rounded-lg bg-[#F59E0B] hover:bg-[#D97706] active:scale-[0.99] text-white font-bold inline-flex items-center justify-center gap-2 transition cursor-pointer"><span class="text-xl leading-none font-bold">+</span><span>カートに追加</span></button>`
+                : `<div class="w-full py-1.5 px-2.5 rounded-lg bg-amber-50 border border-amber-200 flex items-center justify-between"><button type="button" onclick="updateCart('${item.id}', -1)" class="w-10 h-10 rounded-md bg-white hover:bg-zinc-100 text-zinc-800 font-bold text-xl border border-zinc-200 flex items-center justify-center transition cursor-pointer">−</button><span style="font-size: 17px;" class="font-extrabold text-zinc-900 tabular-nums">${qty} 点追加中</span><button type="button" onclick="updateCart('${item.id}', 1)" class="w-10 h-10 rounded-md bg-[#F59E0B] hover:bg-[#D97706] text-white font-bold text-xl flex items-center justify-center transition cursor-pointer">+</button></div>`;
 
         return `
           <div class="bg-white rounded-xl border ${isUnavailable ? 'border-zinc-200 bg-zinc-50/80 opacity-85' : 'border-zinc-200/90'} p-6 shadow-[0_1px_2px_rgba(0,0,0,0.03)] flex flex-col justify-between gap-7">
