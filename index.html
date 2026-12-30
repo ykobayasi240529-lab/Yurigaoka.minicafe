@@ -484,7 +484,7 @@
     function getMenuPriceLabel(item) {
       if (hasTicket === true) return '';
       if (hasTicket === false && item.unitPriceNoTicket > 0) {
-        return `チケット無しの場合：${item.unitPriceNoTicket}円`;
+        return `${item.unitPriceNoTicket}円`;
       }
       return '';
     }
